@@ -1,8 +1,9 @@
 import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles } from 'lucide-react';
+import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles, AlertCircle } from 'lucide-react';
 import { OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
+import { scanReceipt } from '@/lib/receiptScanner';
 import {
   Dialog,
   DialogContent,
@@ -10,59 +11,66 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { toast } from 'sonner';
 
 interface ReceiptScannerProps {
   onScanComplete: (result: OCRResult['data']) => void;
 }
 
-type ScanState = 'idle' | 'uploading' | 'processing' | 'complete';
+type ScanState = 'idle' | 'uploading' | 'processing' | 'complete' | 'error';
 
 export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (file: File) => {
-    if (!file.type.startsWith('image/')) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
 
     // Create preview
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     setScanState('uploading');
+    setErrorMessage(null);
 
-    // Simulate upload delay
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    setScanState('processing');
+    try {
+      // Short delay for UX
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      setScanState('processing');
 
-    // Simulate AI processing
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+      // Call real AI OCR
+      const result = await scanReceipt(file);
 
-    // Mock OCR result
-    const mockResult: OCRResult['data'] = {
-      description: 'Cement bags - Grade 42.5',
-      supplier: 'ABC Hardware Ltd',
-      amount: 42500,
-      quantity: 50,
-      unitPrice: 850,
-      date: '2025-01-30',
-      category: 'Materials',
-      confidence: 0.95,
-      rawText: 'ABC HARDWARE LTD\nInvoice #12345\n...',
-    };
+      if (!result.success) {
+        throw new Error('Failed to process receipt');
+      }
 
-    setScanState('complete');
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    
-    onScanComplete(mockResult);
-    setIsOpen(false);
-    
-    // Reset state
-    setTimeout(() => {
-      setScanState('idle');
-      setPreviewUrl(null);
-    }, 300);
+      setScanState('complete');
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      
+      onScanComplete(result.data);
+      setIsOpen(false);
+      
+    } catch (error) {
+      console.error('Scan error:', error);
+      setScanState('error');
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to scan receipt');
+      toast.error('Scan failed', { 
+        description: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  };
+
+  const resetState = () => {
+    setScanState('idle');
+    setPreviewUrl(null);
+    setErrorMessage(null);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -82,7 +90,10 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      setIsOpen(open);
+      if (!open) resetState();
+    }}>
       <DialogTrigger asChild>
         <Button className="btn-primary gap-2">
           <Camera className="h-4 w-4" />
@@ -137,14 +148,14 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <FileText className="h-3.5 w-3.5" />
-                      <span>Supports JPG, PNG, PDF up to 10MB</span>
+                      <span>Supports JPG, PNG up to 10MB</span>
                     </div>
                   </div>
                 </div>
               </motion.div>
             )}
 
-            {(scanState === 'uploading' || scanState === 'processing' || scanState === 'complete') && (
+            {(scanState === 'uploading' || scanState === 'processing' || scanState === 'complete' || scanState === 'error') && (
               <motion.div
                 key="processing"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -196,6 +207,23 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
                           >
                             <CheckCircle2 className="h-12 w-12 text-success mx-auto" />
                             <p className="mt-3 font-medium text-foreground">Scan Complete!</p>
+                          </motion.div>
+                        )}
+                        {scanState === 'error' && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                          >
+                            <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
+                            <p className="mt-3 font-medium text-foreground">Scan Failed</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
+                            <Button 
+                              variant="outline" 
+                              className="mt-4" 
+                              onClick={resetState}
+                            >
+                              Try Again
+                            </Button>
                           </motion.div>
                         )}
                       </div>

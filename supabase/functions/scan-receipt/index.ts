@@ -52,20 +52,30 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    const systemPrompt = `You are an expert receipt/invoice OCR system. Extract expense information from receipts and invoices with high accuracy.
+const systemPrompt = `You are an expert receipt/invoice OCR system specialized in construction and building materials. Extract expense information with high accuracy.
+
+IMPORTANT EXTRACTION RULES:
+1. Look for the TOTAL amount prominently displayed (often at bottom, may say "Total", "Grand Total", "Amount Due", etc.)
+2. For supplier/vendor: Look at the top of the receipt for company name, logo text, or letterhead
+3. For date: Look for "Date", "Invoice Date", purchase date - convert to YYYY-MM-DD format
+4. For description: Summarize the main items purchased (e.g., "Cement bags x50, Sand 2 tons")
+5. If multiple items, sum quantities or use 1 as default
+6. Unit price = Total amount / quantity
+7. For category, choose the BEST match from: Materials, Labor, Equipment, Transport, Services, Utilities, Other
 
 Return a JSON object with these fields:
-- description: Brief description of items/services (string)
-- supplier: Company/vendor name (string)
-- amount: Total amount as number (no currency symbols)
-- quantity: Number of items (number, default 1)
-- unitPrice: Price per unit as number (no currency symbols)
-- date: Date in YYYY-MM-DD format (string)
-- category: One of: Materials, Labor, Equipment, Transport, Services, Other (string)
-- confidence: Your confidence in the extraction 0-1 (number)
-- rawText: Key text extracted from the receipt (string, max 200 chars)
+- description: Brief summary of items/services purchased (string, max 100 chars)
+- supplier: Company/vendor/store name from the receipt header (string)
+- amount: Total/Grand total amount as number only (no currency symbols, no commas)
+- quantity: Total number of items or 1 if unclear (number)
+- unitPrice: Price per unit as number (amount/quantity if not explicit)
+- date: Date in YYYY-MM-DD format (string, use today if not found)
+- category: Best matching category from the list above (string)
+- confidence: Your confidence in the extraction accuracy 0-1 (number, be honest)
+- rawText: Key identifying text from receipt like invoice number, store location (string, max 200 chars)
 
-If you cannot extract a field, use reasonable defaults. Always return valid JSON.`;
+CRITICAL: Extract ACTUAL values from the image. Do not invent or guess amounts. If a field is truly unreadable, use sensible defaults but lower confidence score.
+Always return valid JSON only, no markdown or explanation.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

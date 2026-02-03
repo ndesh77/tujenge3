@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Sparkles } from 'lucide-react';
-import { Expense, ExpenseCategory, OCRResult, EXPENSE_CATEGORIES } from '@/types/expense';
+import { Expense, ExpenseCategory, LegacyOCRData, EXPENSE_CATEGORIES } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +23,7 @@ import {
 
 interface AddExpenseDialogProps {
   onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => void;
-  prefillData?: OCRResult['data'] | null;
+  prefillData?: LegacyOCRData | null;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }

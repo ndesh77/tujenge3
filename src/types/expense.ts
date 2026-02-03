@@ -44,19 +44,40 @@ export const EXPENSE_CATEGORIES = DEFAULT_EXPENSE_CATEGORIES;
 
 export type ExpenseStatus = 'pending' | 'approved' | 'rejected';
 
+// Single item extracted from receipt
+export interface ExtractedLineItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  category: ExpenseCategory;
+}
+
+// Full OCR result with multiple items
 export interface OCRResult {
   success: boolean;
   data: {
-    description: string;
     supplier: string;
-    amount: number;
-    quantity: number;
-    unitPrice: number;
     date: string;
-    category: ExpenseCategory;
+    totalAmount: number;
+    items: ExtractedLineItem[];
     confidence: number;
     rawText: string;
   };
+}
+
+// Legacy single-item format for backwards compatibility
+export interface LegacyOCRData {
+  description: string;
+  supplier: string;
+  amount: number;
+  quantity: number;
+  unitPrice: number;
+  date: string;
+  category: ExpenseCategory;
+  confidence: number;
+  rawText: string;
 }
 
 export interface ExpenseStats {

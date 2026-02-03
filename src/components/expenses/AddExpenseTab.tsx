@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Camera, FileText, Sparkles } from 'lucide-react';
 import { ReceiptScanner } from './ReceiptScanner';
+import { ReceiptReviewDialog } from './ReceiptReviewDialog';
 import { InlineAddSelect } from './InlineAddSelect';
 import { RecentPurchasesList } from './RecentPurchasesList';
 import { toast } from 'sonner';
@@ -33,29 +34,92 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
     receiptUrl: undefined as string | undefined,
   });
   const [isPrefilled, setIsPrefilled] = useState(false);
+  
+  // Multi-item review state
+  const [showReviewDialog, setShowReviewDialog] = useState(false);
+  const [scanResult, setScanResult] = useState<OCRResult['data'] | null>(null);
+  const [scanReceiptUrl, setScanReceiptUrl] = useState<string | undefined>();
+  const [scanPreviewUrl, setScanPreviewUrl] = useState<string | undefined>();
 
   // Set defaults once data loads
   const defaultCategory = categoryNames[0] || 'Materials';
   const defaultPhase = phaseNames[2] || 'Foundation';
 
-  const handleScanComplete = (data: OCRResult['data'], receiptUrl?: string) => {
-    // Map AI category to user's categories
-    const matchedCategory = categoryNames.find(
-      c => c.toLowerCase() === data.category.toLowerCase()
-    ) || defaultCategory;
+  const handleScanComplete = (data: OCRResult['data'], receiptUrl?: string, previewUrl?: string) => {
+    // Check if we have multiple items or a single item
+    if (data.items && data.items.length > 0) {
+      // Multi-item mode - show review dialog
+      setScanResult(data);
+      setScanReceiptUrl(receiptUrl);
+      setScanPreviewUrl(previewUrl);
+      setShowReviewDialog(true);
+    } else {
+      // Legacy single item mode - prefill form
+      const item = data.items?.[0];
+      if (item) {
+        const matchedCategory = categoryNames.find(
+          c => c.toLowerCase() === item.category.toLowerCase()
+        ) || defaultCategory;
 
-    setFormData({
-      description: data.description,
-      supplier: data.supplier,
-      quantity: data.quantity.toString(),
-      unitPrice: data.unitPrice.toString(),
-      date: data.date,
-      category: matchedCategory,
-      phase: formData.phase || defaultPhase,
-      receiptUrl: receiptUrl,
-    });
-    setIsPrefilled(true);
-    toast.success('Receipt scanned!', { description: `Detected: ${data.description}` });
+        setFormData({
+          description: item.description,
+          supplier: data.supplier,
+          quantity: item.quantity.toString(),
+          unitPrice: item.unitPrice.toString(),
+          date: data.date,
+          category: matchedCategory,
+          phase: formData.phase || defaultPhase,
+          receiptUrl: receiptUrl,
+        });
+        setIsPrefilled(true);
+        toast.success('Receipt scanned!', { description: `Detected: ${item.description}` });
+      }
+    }
+  };
+
+  const handleMultiItemSubmit = async (items: Array<{
+    description: string;
+    supplier: string;
+    quantity: number;
+    unitPrice: number;
+    amount: number;
+    date: string;
+    category: string;
+    phase: string;
+    receiptUrl?: string;
+  }>) => {
+    let successCount = 0;
+    
+    for (const item of items) {
+      const result = await onAdd({
+        description: item.description,
+        supplier: item.supplier,
+        amount: item.amount,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: item.date,
+        category: item.category,
+        phase: item.phase,
+        status: 'approved',
+        receiptUrl: item.receiptUrl,
+      });
+      
+      if (result) {
+        successCount++;
+      }
+    }
+    
+    if (successCount > 0) {
+      toast.success(`Added ${successCount} expense${successCount > 1 ? 's' : ''}!`, {
+        description: `From scanned receipt`,
+      });
+    }
+    
+    // Reset scan state
+    setScanResult(null);
+    setScanReceiptUrl(undefined);
+    setScanPreviewUrl(undefined);
+    setShowReviewDialog(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,7 +136,7 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
       date: formData.date,
       category: formData.category || defaultCategory,
       phase: formData.phase || defaultPhase,
-      status: 'pending',
+      status: 'approved',
       receiptUrl: formData.receiptUrl,
     });
 
@@ -124,7 +188,7 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
           </div>
           <div>
             <h3 className="font-semibold text-foreground">Quick Scan</h3>
-            <p className="text-sm text-muted-foreground">Let AI extract receipt data</p>
+            <p className="text-sm text-muted-foreground">AI extracts all items from receipt</p>
           </div>
         </div>
         <ReceiptScanner onScanComplete={handleScanComplete} />
@@ -275,6 +339,19 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
           showActions={false}
         />
       </div>
+
+      {/* Multi-Item Review Dialog */}
+      <ReceiptReviewDialog
+        isOpen={showReviewDialog}
+        onClose={() => setShowReviewDialog(false)}
+        scanResult={scanResult}
+        receiptUrl={scanReceiptUrl}
+        previewUrl={scanPreviewUrl}
+        categories={categoryNames}
+        phases={phaseNames}
+        defaultPhase={defaultPhase}
+        onSubmit={handleMultiItemSubmit}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Receipt, Bell, LogOut } from 'lucide-react';
+import { Home, Bell, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -11,8 +12,25 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 
+const APP_NAME_KEY = 'house_project_app_name';
+
 export function Header() {
   const { user, signOut } = useAuth();
+  
+  const [appName, setAppName] = useState(() => 
+    localStorage.getItem(APP_NAME_KEY) || 'My House Project Tool'
+  );
+
+  useEffect(() => {
+    const handleAppNameChange = (event: CustomEvent<string>) => {
+      setAppName(event.detail);
+    };
+
+    window.addEventListener('appNameChanged', handleAppNameChange as EventListener);
+    return () => {
+      window.removeEventListener('appNameChanged', handleAppNameChange as EventListener);
+    };
+  }, []);
   
   const initials = user?.user_metadata?.full_name
     ? user.user_metadata.full_name.split(' ').map((n: string) => n[0]).join('').toUpperCase()
@@ -33,10 +51,10 @@ export function Header() {
         {/* Logo */}
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Receipt className="h-5 w-5" />
+            <Home className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-foreground">My House Project</h1>
+            <h1 className="text-lg font-bold text-foreground">{appName}</h1>
             <p className="text-xs text-muted-foreground -mt-0.5">Construction Tracker</p>
           </div>
         </div>

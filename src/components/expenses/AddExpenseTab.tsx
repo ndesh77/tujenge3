@@ -5,14 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Camera, FileText, Sparkles } from 'lucide-react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ReceiptScanner } from './ReceiptScanner';
+import { InlineAddSelect } from './InlineAddSelect';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
 import { useCustomCategories } from '@/hooks/useCustomCategories';
@@ -23,8 +17,8 @@ interface AddExpenseTabProps {
 }
 
 export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
-  const { categoryNames, isLoading: categoriesLoading } = useCustomCategories();
-  const { phaseNames, isLoading: phasesLoading } = useCustomPhases();
+  const { categoryNames, addCategory, isLoading: categoriesLoading } = useCustomCategories();
+  const { phaseNames, addPhase, isLoading: phasesLoading } = useCustomPhases();
 
   const [formData, setFormData] = useState({
     description: '',
@@ -39,7 +33,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
 
   // Set defaults once data loads
   const defaultCategory = categoryNames[0] || 'Materials';
-  const defaultPhase = phaseNames[2] || 'Foundation'; // Usually Foundation is 3rd
+  const defaultPhase = phaseNames[2] || 'Foundation';
 
   const handleScanComplete = (data: OCRResult['data']) => {
     // Map AI category to user's categories
@@ -219,44 +213,24 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="phase">Construction Phase</Label>
-              <Select
-                value={formData.phase || defaultPhase}
-                onValueChange={(value) => setFormData({ ...formData, phase: value })}
-                disabled={isLoading}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isLoading ? "Loading..." : "Select phase"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {phaseNames.map((phase) => (
-                    <SelectItem key={phase} value={phase}>
-                      {phase}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="category">Category</Label>
-              <Select
-                value={formData.category || defaultCategory}
-                onValueChange={(value) => setFormData({ ...formData, category: value })}
-                disabled={isLoading}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isLoading ? "Loading..." : "Select category"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoryNames.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <InlineAddSelect
+              label="Construction Phase"
+              value={formData.phase || defaultPhase}
+              options={phaseNames}
+              onValueChange={(value) => setFormData({ ...formData, phase: value })}
+              onAddNew={addPhase}
+              placeholder="Select phase"
+              isLoading={isLoading}
+            />
+            <InlineAddSelect
+              label="Category"
+              value={formData.category || defaultCategory}
+              options={categoryNames}
+              onValueChange={(value) => setFormData({ ...formData, category: value })}
+              onAddNew={addCategory}
+              placeholder="Select category"
+              isLoading={isLoading}
+            />
           </div>
 
           {/* Calculated Amount */}

@@ -36,8 +36,8 @@ export function Header() {
             <Receipt className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-foreground">ExpenseAI</h1>
-            <p className="text-xs text-muted-foreground -mt-0.5">Smart Expense Tracking</p>
+            <h1 className="text-lg font-bold text-foreground">My House Project</h1>
+            <p className="text-xs text-muted-foreground -mt-0.5">Construction Tracker</p>
           </div>
         </div>
 

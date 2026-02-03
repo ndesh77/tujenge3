@@ -1,0 +1,171 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+
+// Default categories that all users start with
+export const DEFAULT_CATEGORIES = [
+  'Materials',
+  'Labor',
+  'Equipment',
+  'Transport',
+  'Services',
+  'Utilities',
+  'Other',
+];
+
+export interface CustomCategory {
+  id: string;
+  name: string;
+  is_default: boolean;
+}
+
+export function useCustomCategories() {
+  const { user } = useAuth();
+  const [categories, setCategories] = useState<CustomCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch categories from database
+  const fetchCategories = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('custom_categories')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setCategories(data.map(c => ({
+          id: c.id,
+          name: c.name,
+          is_default: c.is_default,
+        })));
+      } else {
+        // Initialize with defaults for new users
+        await initializeDefaults();
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Initialize default categories for new users
+  const initializeDefaults = async () => {
+    if (!user) return;
+
+    try {
+      const defaults = DEFAULT_CATEGORIES.map(name => ({
+        user_id: user.id,
+        name,
+        is_default: true,
+      }));
+
+      const { data, error } = await supabase
+        .from('custom_categories')
+        .insert(defaults)
+        .select();
+
+      if (error) throw error;
+
+      if (data) {
+        setCategories(data.map(c => ({
+          id: c.id,
+          name: c.name,
+          is_default: c.is_default,
+        })));
+      }
+    } catch (error) {
+      console.error('Error initializing categories:', error);
+    }
+  };
+
+  // Add a new category
+  const addCategory = async (name: string): Promise<boolean> => {
+    if (!user) return false;
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error('Category name cannot be empty');
+      return false;
+    }
+
+    if (categories.some(c => c.name.toLowerCase() === trimmedName.toLowerCase())) {
+      toast.error('Category already exists');
+      return false;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('custom_categories')
+        .insert({
+          user_id: user.id,
+          name: trimmedName,
+          is_default: false,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        setCategories(prev => [...prev, {
+          id: data.id,
+          name: data.name,
+          is_default: data.is_default,
+        }]);
+        toast.success(`Category "${trimmedName}" added`);
+        return true;
+      }
+    } catch (error) {
+      console.error('Error adding category:', error);
+      toast.error('Failed to add category');
+    }
+    return false;
+  };
+
+  // Delete a category (only non-default)
+  const deleteCategory = async (id: string): Promise<boolean> => {
+    const category = categories.find(c => c.id === id);
+    if (!category) return false;
+
+    if (category.is_default) {
+      toast.error('Cannot delete default categories');
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('custom_categories')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setCategories(prev => prev.filter(c => c.id !== id));
+      toast.success(`Category "${category.name}" deleted`);
+      return true;
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      toast.error('Failed to delete category');
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, [user]);
+
+  return {
+    categories,
+    categoryNames: categories.map(c => c.name),
+    isLoading,
+    addCategory,
+    deleteCategory,
+    refetch: fetchCategories,
+  };
+}

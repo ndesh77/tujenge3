@@ -52,30 +52,57 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-const systemPrompt = `You are an expert receipt/invoice OCR system specialized in construction and building materials. Extract expense information with high accuracy.
+const systemPrompt = `You are an expert receipt/invoice OCR system specialized in construction and building materials. Extract ALL line items with high accuracy.
 
-IMPORTANT EXTRACTION RULES:
-1. Look for the TOTAL amount prominently displayed (often at bottom, may say "Total", "Grand Total", "Amount Due", etc.)
-2. For supplier/vendor: Look at the top of the receipt for company name, logo text, or letterhead
-3. For date: Look for "Date", "Invoice Date", purchase date - convert to YYYY-MM-DD format
-4. For description: Summarize the main items purchased (e.g., "Cement bags x50, Sand 2 tons")
-5. If multiple items, sum quantities or use 1 as default
-6. Unit price = Total amount / quantity
-7. For category, choose the BEST match from: Materials, Labor, Equipment, Transport, Services, Utilities, Other
+CRITICAL EXTRACTION RULES:
 
-Return a JSON object with these fields:
-- description: Brief summary of items/services purchased (string, max 100 chars)
-- supplier: Company/vendor/store name from the receipt header (string)
-- amount: Total/Grand total amount as number only (no currency symbols, no commas)
-- quantity: Total number of items or 1 if unclear (number)
-- unitPrice: Price per unit as number (amount/quantity if not explicit)
-- date: Date in YYYY-MM-DD format (string, use today if not found)
-- category: Best matching category from the list above (string)
-- confidence: Your confidence in the extraction accuracy 0-1 (number, be honest)
-- rawText: Key identifying text from receipt like invoice number, store location (string, max 200 chars)
+1. SUPPLIER: Look at the TOP of the receipt for company name, logo text, letterhead, or store name.
 
-CRITICAL: Extract ACTUAL values from the image. Do not invent or guess amounts. If a field is truly unreadable, use sensible defaults but lower confidence score.
-Always return valid JSON only, no markdown or explanation.`;
+2. DATE: Find "Date", "Invoice Date", "Purchase Date" - convert to YYYY-MM-DD format. Use today's date if not found.
+
+3. LINE ITEMS - THIS IS CRITICAL:
+   - Extract EVERY individual item/product listed on the receipt
+   - Each item should have: description, quantity, unit price, and total amount
+   - Look for itemized lists, product codes, SKUs, or individual line entries
+   - If quantities aren't shown, use 1
+   - Calculate unit price from total if not explicit (total / quantity)
+
+4. CATEGORIES: For EACH item, assign the BEST category from:
+   Materials, Labor, Equipment, Transport, Services, Utilities, Other
+
+5. TOTAL: Sum of all items should match receipt total (use as verification)
+
+RESPONSE FORMAT - Return a JSON object:
+{
+  "supplier": "Company/store name from receipt header",
+  "date": "YYYY-MM-DD format",
+  "totalAmount": Total receipt amount as number,
+  "items": [
+    {
+      "description": "Item 1 description (max 100 chars)",
+      "quantity": 1,
+      "unitPrice": 100.00,
+      "amount": 100.00,
+      "category": "Materials"
+    },
+    {
+      "description": "Item 2 description",
+      "quantity": 2,
+      "unitPrice": 50.00,
+      "amount": 100.00,
+      "category": "Equipment"
+    }
+  ],
+  "confidence": 0.85,
+  "rawText": "Key text: invoice #, location, etc (max 200 chars)"
+}
+
+CRITICAL RULES:
+- Extract ACTUAL values from the image - never invent amounts
+- If only a single item/total is visible, return one item with that amount
+- If items are unclear but total is visible, create one item with total amount
+- Lower confidence score if data is partially readable
+- Always return valid JSON only, no markdown or explanation`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -136,19 +163,39 @@ Always return valid JSON only, no markdown or explanation.`;
     
     const extractedData = JSON.parse(jsonStr.trim());
     
+    // Valid categories
+    const validCategories = ["Materials", "Labor", "Equipment", "Transport", "Services", "Utilities", "Other"];
+    
+    // Process items array
+    const items = (extractedData.items || []).map((item: any, index: number) => ({
+      id: `item-${Date.now()}-${index}`,
+      description: String(item.description || "Unknown item").slice(0, 100),
+      quantity: Number(item.quantity) || 1,
+      unitPrice: Number(item.unitPrice) || Number(item.amount) || 0,
+      amount: Number(item.amount) || (Number(item.quantity) || 1) * (Number(item.unitPrice) || 0),
+      category: validCategories.includes(item.category) ? item.category : "Other",
+    }));
+    
+    // If no items extracted but we have legacy format, convert it
+    if (items.length === 0 && (extractedData.description || extractedData.amount)) {
+      items.push({
+        id: `item-${Date.now()}-0`,
+        description: String(extractedData.description || "Unknown item").slice(0, 100),
+        quantity: Number(extractedData.quantity) || 1,
+        unitPrice: Number(extractedData.unitPrice) || Number(extractedData.amount) || 0,
+        amount: Number(extractedData.amount) || 0,
+        category: validCategories.includes(extractedData.category) ? extractedData.category : "Other",
+      });
+    }
+    
     // Validate and normalize the response
     const result = {
       success: true,
       data: {
-        description: String(extractedData.description || "Unknown item"),
         supplier: String(extractedData.supplier || "Unknown supplier"),
-        amount: Number(extractedData.amount) || 0,
-        quantity: Number(extractedData.quantity) || 1,
-        unitPrice: Number(extractedData.unitPrice) || Number(extractedData.amount) || 0,
         date: extractedData.date || new Date().toISOString().split('T')[0],
-        category: ["Materials", "Labor", "Equipment", "Transport", "Services", "Other"].includes(extractedData.category) 
-          ? extractedData.category 
-          : "Other",
+        totalAmount: Number(extractedData.totalAmount) || items.reduce((sum: number, item: any) => sum + item.amount, 0),
+        items,
         confidence: Math.min(1, Math.max(0, Number(extractedData.confidence) || 0.5)),
         rawText: String(extractedData.rawText || "").slice(0, 200),
       }

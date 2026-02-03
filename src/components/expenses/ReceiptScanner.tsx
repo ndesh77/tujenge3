@@ -16,7 +16,7 @@ import {
 import { toast } from 'sonner';
 
 interface ReceiptScannerProps {
-  onScanComplete: (result: OCRResult['data'], receiptUrl?: string) => void;
+  onScanComplete: (result: OCRResult['data'], receiptUrl?: string, previewUrl?: string) => void;
 }
 
 type ScanState = 'idle' | 'uploading' | 'processing' | 'complete' | 'error';
@@ -69,7 +69,8 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
       setScanState('complete');
       await new Promise((resolve) => setTimeout(resolve, 500));
       
-      onScanComplete(result.data, receiptUrl);
+      // Pass the preview URL along with the result
+      onScanComplete(result.data, receiptUrl, url);
       setIsOpen(false);
       
     } catch (error) {
@@ -222,7 +223,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
 
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-2">
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Supports JPG, PNG up to 10MB</span>
+                  <span>Supports JPG, PNG up to 10MB • Extracts all items from receipt</span>
                 </div>
               </motion.div>
             )}
@@ -267,7 +268,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
                             </div>
                             <p className="mt-3 font-medium text-foreground">AI Processing...</p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                              Extracting receipt data
+                              Extracting all items from receipt
                             </p>
                           </>
                         )}

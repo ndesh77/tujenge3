@@ -12,12 +12,17 @@ export function MonthlyTrendChart({ expenses }: MonthlyTrendChartProps) {
   const chartData = useMemo(() => {
     const monthlyData: Record<string, number> = {};
     
-    // Get last 6 months
+    // Start from January 2026 and show up to current month or beyond
+    const startDate = new Date(2026, 0, 1); // January 1st, 2026
     const now = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+    const endDate = now > startDate ? now : new Date(2026, 11, 1); // At least show through Dec 2026
+    
+    // Calculate months to show (from Jan 2026 to current month)
+    let currentDate = new Date(startDate);
+    while (currentDate <= endDate) {
+      const key = currentDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
       monthlyData[key] = 0;
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
     }
 
     expenses.forEach((expense) => {

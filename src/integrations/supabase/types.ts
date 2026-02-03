@@ -22,6 +22,7 @@ export type Database = {
           date: string
           description: string
           id: string
+          phase: string | null
           quantity: number
           receipt_url: string | null
           status: string
@@ -37,6 +38,7 @@ export type Database = {
           date?: string
           description: string
           id?: string
+          phase?: string | null
           quantity?: number
           receipt_url?: string | null
           status?: string
@@ -52,6 +54,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
+          phase?: string | null
           quantity?: number
           receipt_url?: string | null
           status?: string

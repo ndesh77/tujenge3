@@ -10,6 +10,9 @@ import { StatCard } from './StatCard';
 import { ExpenseList } from './ExpenseList';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
 import { CategoryBreakdownChart } from './CategoryBreakdownChart';
+import { PhaseBreakdownChart } from './PhaseBreakdownChart';
+import { ExpenseFilters } from './ExpenseFilters';
+import { useExpenseFilters } from '@/hooks/useExpenseFilters';
 import { formatCurrency } from '@/data/mockExpenses';
 import { Expense, ExpenseStats } from '@/types/expense';
 
@@ -20,12 +23,16 @@ interface DashboardTabProps {
 }
 
 export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
+  const { filters, filteredExpenses, filteredStats, updateFilters } = useExpenseFilters(expenses);
+  
   const now = new Date();
-  const thisMonthExpenses = expenses.filter((exp) => {
+  const thisMonthExpenses = filteredExpenses.filter((exp) => {
     const expDate = new Date(exp.date);
     return expDate.getMonth() === now.getMonth() && expDate.getFullYear() === now.getFullYear();
   });
   const thisMonthTotal = thisMonthExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+
+  const hasFilters = filters.category !== 'all' || filters.phase !== 'all' || filters.dateFrom !== '' || filters.dateTo !== '';
 
   return (
     <div className="pb-24">
@@ -38,15 +45,19 @@ export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
         <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
         <p className="text-muted-foreground mt-1">
           Track and manage your project expenses
+          {hasFilters && <span className="text-primary ml-1">(Filtered)</span>}
         </p>
       </motion.div>
+
+      {/* Filters */}
+      <ExpenseFilters filters={filters} onFiltersChange={updateFilters} />
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         <StatCard
           title="Total Expenses"
-          value={formatCurrency(stats.totalAmount)}
-          subtitle={`${stats.totalExpenses} items`}
+          value={formatCurrency(filteredStats.totalAmount)}
+          subtitle={`${filteredStats.totalExpenses} items`}
           icon={Wallet}
           delay={0}
         />
@@ -59,14 +70,14 @@ export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
         />
         <StatCard
           title="Pending"
-          value={formatCurrency(stats.pendingAmount)}
-          subtitle={`${stats.pendingCount} items`}
+          value={formatCurrency(filteredStats.pendingAmount)}
+          subtitle={`${filteredStats.pendingCount} items`}
           icon={Clock}
           delay={0.2}
         />
         <StatCard
           title="Categories"
-          value={Object.values(stats.categoryBreakdown).filter(v => v > 0).length.toString()}
+          value={Object.values(filteredStats.categoryBreakdown).filter(v => v > 0).length.toString()}
           subtitle="Active"
           icon={FileText}
           delay={0.3}
@@ -75,8 +86,9 @@ export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
 
       {/* Charts */}
       <div className="space-y-6 mb-6">
-        <MonthlyTrendChart expenses={expenses} />
-        <CategoryBreakdownChart data={stats.categoryBreakdown} />
+        <MonthlyTrendChart expenses={filteredExpenses} />
+        <CategoryBreakdownChart data={filteredStats.categoryBreakdown} />
+        <PhaseBreakdownChart data={filteredStats.phaseBreakdown} />
       </div>
 
       {/* Recent Expenses */}
@@ -85,7 +97,7 @@ export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : (
-        <ExpenseList expenses={expenses} />
+        <ExpenseList expenses={filteredExpenses} />
       )}
     </div>
   );

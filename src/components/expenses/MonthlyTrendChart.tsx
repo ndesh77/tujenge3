@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { TrendingUp } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Expense } from '@/types/expense';
-import { TrendingUp } from 'lucide-react';
 
 interface MonthlyTrendChartProps {
   expenses: Expense[];
@@ -57,8 +57,13 @@ export function MonthlyTrendChart({ expenses }: MonthlyTrendChartProps) {
           <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                <stop offset="5%" stopColor="hsl(var(--gold))" stopOpacity={0.4} />
+                <stop offset="50%" stopColor="hsl(var(--crimson))" stopOpacity={0.2} />
+                <stop offset="95%" stopColor="hsl(var(--crimson))" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="strokeGradient" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="hsl(var(--gold))" />
+                <stop offset="100%" stopColor="hsl(var(--crimson))" />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -83,8 +88,8 @@ export function MonthlyTrendChart({ expenses }: MonthlyTrendChartProps) {
             <Area
               type="monotone"
               dataKey="amount"
-              stroke="hsl(var(--primary))"
-              strokeWidth={2}
+              stroke="url(#strokeGradient)"
+              strokeWidth={3}
               fillOpacity={1}
               fill="url(#colorAmount)"
             />

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Filter, X } from 'lucide-react';
+import { Filter, X, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -9,13 +9,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { ExpenseCategory, ConstructionPhase, EXPENSE_CATEGORIES, CONSTRUCTION_PHASES } from '@/types/expense';
+import { ExpenseCategory, ConstructionPhase } from '@/types/expense';
+import { useCustomCategories } from '@/hooks/useCustomCategories';
+import { useCustomPhases } from '@/hooks/useCustomPhases';
 
 export interface ExpenseFiltersState {
   category: ExpenseCategory | 'all';
   phase: ConstructionPhase | 'all';
   dateFrom: string;
   dateTo: string;
+  search: string;
 }
 
 interface ExpenseFiltersProps {
@@ -24,11 +27,15 @@ interface ExpenseFiltersProps {
 }
 
 export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps) {
+  const { categoryNames } = useCustomCategories();
+  const { phaseNames } = useCustomPhases();
+
   const hasActiveFilters = 
     filters.category !== 'all' || 
     filters.phase !== 'all' || 
     filters.dateFrom !== '' || 
-    filters.dateTo !== '';
+    filters.dateTo !== '' ||
+    filters.search !== '';
 
   const clearFilters = () => {
     onFiltersChange({
@@ -36,6 +43,7 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
       phase: 'all',
       dateFrom: '',
       dateTo: '',
+      search: '',
     });
   };
 
@@ -64,6 +72,17 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
         )}
       </div>
 
+      {/* Search Bar */}
+      <div className="relative mb-3">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search description, supplier..."
+          value={filters.search}
+          onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
+          className="pl-9 h-9"
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
         {/* Category Filter */}
         <Select
@@ -77,7 +96,7 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            {EXPENSE_CATEGORIES.map((cat) => (
+            {categoryNames.map((cat) => (
               <SelectItem key={cat} value={cat}>{cat}</SelectItem>
             ))}
           </SelectContent>
@@ -95,7 +114,7 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Phases</SelectItem>
-            {CONSTRUCTION_PHASES.map((phase) => (
+            {phaseNames.map((phase) => (
               <SelectItem key={phase} value={phase}>{phase}</SelectItem>
             ))}
           </SelectContent>

@@ -12,7 +12,7 @@ import { useState } from 'react';
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const { expenses, stats, loading: expensesLoading, addExpense, updateExpense, deleteExpense } = useExpenses();
-  const [activeTab, setActiveTab] = useState<TabType>('dashboard');
+  const [activeTab, setActiveTab] = useState<TabType>('add');
 
   // Show loading while checking auth
   if (authLoading) {

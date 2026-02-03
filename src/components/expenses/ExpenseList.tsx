@@ -1,19 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, SlidersHorizontal } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { ExpenseRow } from './ExpenseRow';
 import { EditExpenseDialog } from './EditExpenseDialog';
 import { ReceiptPreviewDialog } from './ReceiptPreviewDialog';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useCustomCategories } from '@/hooks/useCustomCategories';
 
 interface ExpenseListProps {
   expenses: Expense[];
@@ -22,21 +12,8 @@ interface ExpenseListProps {
 }
 
 export function ExpenseList({ expenses, onUpdateExpense, onDeleteExpense }: ExpenseListProps) {
-  const { categoryNames } = useCustomCategories();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [viewingReceiptUrl, setViewingReceiptUrl] = useState<string | null>(null);
-
-  const filteredExpenses = expenses.filter((expense) => {
-    const matchesSearch =
-      expense.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      expense.supplier.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = categoryFilter === 'all' || expense.category === categoryFilter;
-    const matchesStatus = statusFilter === 'all' || expense.status === statusFilter;
-    return matchesSearch && matchesCategory && matchesStatus;
-  });
 
   return (
     <motion.div
@@ -47,64 +24,18 @@ export function ExpenseList({ expenses, onUpdateExpense, onDeleteExpense }: Expe
     >
       {/* Header */}
       <div className="p-6 border-b border-border">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">Recent Expenses</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {filteredExpenses.length} expenses found
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search expenses..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-64"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="flex items-center gap-3 mt-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <SlidersHorizontal className="h-4 w-4" />
-            <span>Filters:</span>
-          </div>
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categoryNames.map((cat) => (
-                <SelectItem key={cat} value={cat}>
-                  {cat}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-32">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Recent Expenses</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {expenses.length} expenses found
+          </p>
         </div>
       </div>
 
       {/* List */}
       <div className="divide-y divide-border/50">
-        {filteredExpenses.length > 0 ? (
-          filteredExpenses.map((expense, index) => (
+        {expenses.length > 0 ? (
+          expenses.map((expense, index) => (
             <ExpenseRow 
               key={expense.id} 
               expense={expense} 

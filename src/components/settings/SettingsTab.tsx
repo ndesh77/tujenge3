@@ -1,22 +1,16 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, User, Palette, LogOut, Check, Tag, Layers } from 'lucide-react';
+import { User, Palette, LogOut, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
-import { ManageCategoriesDialog } from './ManageCategoriesDialog';
-import { ManagePhasesDialog } from './ManagePhasesDialog';
-import { useCustomCategories } from '@/hooks/useCustomCategories';
-import { useCustomPhases } from '@/hooks/useCustomPhases';
 import { toast } from 'sonner';
 
 const APP_NAME_KEY = 'house_project_app_name';
 
 export function SettingsTab() {
   const { user, signOut } = useAuth();
-  const { categories, addCategory, deleteCategory, isLoading: categoriesLoading } = useCustomCategories();
-  const { phases, addPhase, deletePhase, isLoading: phasesLoading } = useCustomPhases();
   
   const [appName, setAppName] = useState(() => 
     localStorage.getItem(APP_NAME_KEY) || 'My House Project Tool'
@@ -124,81 +118,15 @@ export function SettingsTab() {
           </div>
         </motion.div>
 
-        {/* Categories Management */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="card-elevated p-6"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Tag className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground">Expense Categories</h3>
-                <p className="text-sm text-muted-foreground">
-                  {categoriesLoading ? 'Loading...' : `${categories.length} categories`}
-                </p>
-              </div>
-            </div>
-            <ManageCategoriesDialog
-              categories={categories}
-              onAdd={addCategory}
-              onDelete={deleteCategory}
-              trigger={
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Settings className="h-4 w-4" />
-                  Manage
-                </Button>
-              }
-            />
-          </div>
-        </motion.div>
-
-        {/* Phases Management */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="card-elevated p-6"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-action/10 flex items-center justify-center">
-                <Layers className="h-5 w-5 text-action" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground">Construction Phases</h3>
-                <p className="text-sm text-muted-foreground">
-                  {phasesLoading ? 'Loading...' : `${phases.length} phases`}
-                </p>
-              </div>
-            </div>
-            <ManagePhasesDialog
-              phases={phases}
-              onAdd={addPhase}
-              onDelete={deletePhase}
-              trigger={
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Settings className="h-4 w-4" />
-                  Manage
-                </Button>
-              }
-            />
-          </div>
-        </motion.div>
-
         {/* Info */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
+          transition={{ delay: 0.3 }}
           className="p-4 rounded-lg bg-muted/50 border border-border"
         >
           <p className="text-sm text-muted-foreground">
-            💡 Tip: You can also add new categories and phases directly when adding expenses using the + button next to each dropdown.
+            💡 Tip: You can add new categories and phases directly when recording expenses using the + button next to each dropdown.
           </p>
         </motion.div>
       </div>

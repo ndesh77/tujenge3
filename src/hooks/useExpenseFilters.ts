@@ -8,10 +8,20 @@ export function useExpenseFilters(expenses: Expense[]) {
     phase: 'all',
     dateFrom: '',
     dateTo: '',
+    search: '',
   });
 
   const filteredExpenses = useMemo(() => {
     return expenses.filter((expense) => {
+      // Search filter
+      if (filters.search) {
+        const searchLower = filters.search.toLowerCase();
+        const matchesSearch = 
+          expense.description.toLowerCase().includes(searchLower) ||
+          expense.supplier.toLowerCase().includes(searchLower);
+        if (!matchesSearch) return false;
+      }
+
       // Category filter
       if (filters.category !== 'all' && expense.category !== filters.category) {
         return false;
@@ -44,24 +54,9 @@ export function useExpenseFilters(expenses: Expense[]) {
   }, [expenses, filters]);
 
   const filteredStats = useMemo(() => {
-    const categoryBreakdown: Record<ExpenseCategory, number> = {
-      Materials: 0,
-      Labor: 0,
-      Equipment: 0,
-      Transport: 0,
-      Services: 0,
-      Other: 0,
-    };
-
-    const phaseBreakdown: Record<ConstructionPhase, number> = {
-      'Preparation': 0,
-      'Site Clearance': 0,
-      'Foundation': 0,
-      'Walling': 0,
-      'Roofing': 0,
-      'Finishing': 0,
-      'Interiors': 0,
-    };
+    // Build dynamic category breakdown from actual expenses
+    const categoryBreakdown: Record<ExpenseCategory, number> = {};
+    const phaseBreakdown: Record<ConstructionPhase, number> = {};
 
     let totalAmount = 0;
     let pendingCount = 0;
@@ -70,13 +65,17 @@ export function useExpenseFilters(expenses: Expense[]) {
     filteredExpenses.forEach((expense) => {
       totalAmount += expense.amount;
       
-      // Category breakdown
-      if (categoryBreakdown[expense.category] !== undefined) {
-        categoryBreakdown[expense.category] += expense.amount;
+      // Category breakdown - dynamic
+      if (!categoryBreakdown[expense.category]) {
+        categoryBreakdown[expense.category] = 0;
       }
+      categoryBreakdown[expense.category] += expense.amount;
 
-      // Phase breakdown
-      if (phaseBreakdown[expense.phase] !== undefined) {
+      // Phase breakdown - dynamic
+      if (expense.phase) {
+        if (!phaseBreakdown[expense.phase]) {
+          phaseBreakdown[expense.phase] = 0;
+        }
         phaseBreakdown[expense.phase] += expense.amount;
       }
 

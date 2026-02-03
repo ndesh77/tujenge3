@@ -11,8 +11,8 @@ interface BottomTabBarProps {
 
 export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
   const tabs = [
+    { id: 'add' as TabType, label: 'Record', icon: PlusCircle },
     { id: 'dashboard' as TabType, label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'add' as TabType, label: 'Add', icon: PlusCircle },
     { id: 'settings' as TabType, label: 'Settings', icon: Settings },
   ];
 

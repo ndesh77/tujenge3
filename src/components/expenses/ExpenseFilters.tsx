@@ -19,6 +19,8 @@ export interface ExpenseFiltersState {
   dateFrom: string;
   dateTo: string;
   search: string;
+  amountMin: string;
+  amountMax: string;
 }
 
 interface ExpenseFiltersProps {
@@ -35,7 +37,9 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
     filters.phase !== 'all' || 
     filters.dateFrom !== '' || 
     filters.dateTo !== '' ||
-    filters.search !== '';
+    filters.search !== '' ||
+    filters.amountMin !== '' ||
+    filters.amountMax !== '';
 
   const clearFilters = () => {
     onFiltersChange({
@@ -44,6 +48,8 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
       dateFrom: '',
       dateTo: '',
       search: '',
+      amountMin: '',
+      amountMax: '',
     });
   };
 
@@ -136,6 +142,26 @@ export function ExpenseFilters({ filters, onFiltersChange }: ExpenseFiltersProps
           value={filters.dateTo}
           onChange={(e) => onFiltersChange({ ...filters, dateTo: e.target.value })}
           className="h-9"
+        />
+
+        {/* Amount Min */}
+        <Input
+          type="number"
+          placeholder="Min amount"
+          value={filters.amountMin}
+          onChange={(e) => onFiltersChange({ ...filters, amountMin: e.target.value })}
+          className="h-9"
+          min="0"
+        />
+
+        {/* Amount Max */}
+        <Input
+          type="number"
+          placeholder="Max amount"
+          value={filters.amountMax}
+          onChange={(e) => onFiltersChange({ ...filters, amountMax: e.target.value })}
+          className="h-9"
+          min="0"
         />
       </div>
     </motion.div>

@@ -9,6 +9,8 @@ export function useExpenseFilters(expenses: Expense[]) {
     dateFrom: '',
     dateTo: '',
     search: '',
+    amountMin: '',
+    amountMax: '',
   });
 
   const filteredExpenses = useMemo(() => {
@@ -45,6 +47,21 @@ export function useExpenseFilters(expenses: Expense[]) {
         const toDate = new Date(filters.dateTo);
         const expenseDate = new Date(expense.date);
         if (expenseDate > toDate) {
+          return false;
+        }
+      }
+
+      // Amount range filter
+      if (filters.amountMin) {
+        const minAmount = parseFloat(filters.amountMin);
+        if (!isNaN(minAmount) && expense.amount < minAmount) {
+          return false;
+        }
+      }
+
+      if (filters.amountMax) {
+        const maxAmount = parseFloat(filters.amountMax);
+        if (!isNaN(maxAmount) && expense.amount > maxAmount) {
           return false;
         }
       }

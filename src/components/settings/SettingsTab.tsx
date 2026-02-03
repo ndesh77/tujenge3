@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
+import { ShareAccessCard } from './ShareAccessCard';
 import { toast } from 'sonner';
 
 const APP_NAME_KEY = 'house_project_app_name';
@@ -78,6 +79,9 @@ export function SettingsTab() {
             </Button>
           </div>
         </motion.div>
+
+        {/* Share Access */}
+        <ShareAccessCard />
 
         {/* App Customization */}
         <motion.div

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Expense, OCRResult } from '@/types/expense';
+import { Expense, OCRResult, ExtractedLineItem } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Camera, FileText, Sparkles } from 'lucide-react';
+import { Camera, FileText, Sparkles, FileSpreadsheet } from 'lucide-react';
 import { ReceiptScanner } from './ReceiptScanner';
 import { ReceiptReviewDialog } from './ReceiptReviewDialog';
+import { CSVImporter } from './CSVImporter';
+import { CSVReviewDialog } from './CSVReviewDialog';
 import { InlineAddSelect } from './InlineAddSelect';
 import { RecentPurchasesList } from './RecentPurchasesList';
 import { toast } from 'sonner';
@@ -35,11 +37,17 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
   });
   const [isPrefilled, setIsPrefilled] = useState(false);
   
-  // Multi-item review state
+  // Multi-item review state (for receipt scanner)
   const [showReviewDialog, setShowReviewDialog] = useState(false);
   const [scanResult, setScanResult] = useState<OCRResult['data'] | null>(null);
   const [scanReceiptUrl, setScanReceiptUrl] = useState<string | undefined>();
   const [scanPreviewUrl, setScanPreviewUrl] = useState<string | undefined>();
+  
+  // CSV import state
+  const [showCSVReviewDialog, setShowCSVReviewDialog] = useState(false);
+  const [csvItems, setCsvItems] = useState<ExtractedLineItem[]>([]);
+  const [csvSupplier, setCsvSupplier] = useState('');
+  const [csvDate, setCsvDate] = useState('');
 
   // Set defaults once data loads
   const defaultCategory = categoryNames[0] || 'Materials';
@@ -75,6 +83,54 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
         toast.success('Receipt scanned!', { description: `Detected: ${item.description}` });
       }
     }
+  };
+
+  const handleCSVImportComplete = (items: ExtractedLineItem[], supplier: string, date: string) => {
+    setCsvItems(items);
+    setCsvSupplier(supplier);
+    setCsvDate(date);
+    setShowCSVReviewDialog(true);
+  };
+
+  const handleCSVSubmit = async (items: Array<{
+    description: string;
+    supplier: string;
+    quantity: number;
+    unitPrice: number;
+    amount: number;
+    date: string;
+    category: string;
+    phase: string;
+  }>) => {
+    let successCount = 0;
+    
+    for (const item of items) {
+      const result = await onAdd({
+        description: item.description,
+        supplier: item.supplier,
+        amount: item.amount,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: item.date,
+        category: item.category,
+        phase: item.phase,
+        status: 'approved',
+      });
+      
+      if (result) {
+        successCount++;
+      }
+    }
+    
+    if (successCount > 0) {
+      toast.success(`Added ${successCount} expense${successCount > 1 ? 's' : ''} from CSV!`);
+    }
+    
+    // Reset CSV state
+    setCsvItems([]);
+    setCsvSupplier('');
+    setCsvDate('');
+    setShowCSVReviewDialog(false);
   };
 
   const handleMultiItemSubmit = async (items: Array<{
@@ -175,7 +231,7 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
         <p className="text-muted-foreground mt-1">Scan a receipt or enter manually</p>
       </motion.div>
 
-      {/* Quick Scan Section */}
+      {/* Quick Scan & CSV Import Section */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -187,11 +243,14 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
             <Camera className="h-5 w-5 text-action" />
           </div>
           <div>
-            <h3 className="font-semibold text-foreground">Quick Scan</h3>
-            <p className="text-sm text-muted-foreground">AI extracts all items from receipt</p>
+            <h3 className="font-semibold text-foreground">Quick Import</h3>
+            <p className="text-sm text-muted-foreground">Scan receipts or import from CSV</p>
           </div>
         </div>
-        <ReceiptScanner onScanComplete={handleScanComplete} />
+        <div className="flex flex-wrap gap-3">
+          <ReceiptScanner onScanComplete={handleScanComplete} />
+          <CSVImporter onImportComplete={handleCSVImportComplete} />
+        </div>
       </motion.div>
 
       {/* Manual Entry Form */}
@@ -340,7 +399,7 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
         />
       </div>
 
-      {/* Multi-Item Review Dialog */}
+      {/* Multi-Item Review Dialog (Receipt Scanner) */}
       <ReceiptReviewDialog
         isOpen={showReviewDialog}
         onClose={() => setShowReviewDialog(false)}
@@ -351,6 +410,19 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
         phases={phaseNames}
         defaultPhase={defaultPhase}
         onSubmit={handleMultiItemSubmit}
+      />
+
+      {/* CSV Review Dialog */}
+      <CSVReviewDialog
+        isOpen={showCSVReviewDialog}
+        onClose={() => setShowCSVReviewDialog(false)}
+        importedItems={csvItems}
+        defaultSupplier={csvSupplier}
+        defaultDate={csvDate}
+        categories={categoryNames}
+        phases={phaseNames}
+        defaultPhase={defaultPhase}
+        onSubmit={handleCSVSubmit}
       />
     </div>
   );

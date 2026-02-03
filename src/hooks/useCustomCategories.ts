@@ -160,9 +160,14 @@ export function useCustomCategories() {
     fetchCategories();
   }, [user]);
 
+  // Deduplicate category names (case-insensitive)
+  const uniqueCategoryNames = Array.from(
+    new Map(categories.map(c => [c.name.toLowerCase(), c.name])).values()
+  );
+
   return {
     categories,
-    categoryNames: categories.map(c => c.name),
+    categoryNames: uniqueCategoryNames,
     isLoading,
     addCategory,
     deleteCategory,

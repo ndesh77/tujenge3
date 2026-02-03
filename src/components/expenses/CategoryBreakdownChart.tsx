@@ -9,11 +9,11 @@ interface CategoryBreakdownChartProps {
 }
 
 const categoryColors: Record<ExpenseCategory, string> = {
-  Materials: 'hsl(var(--primary))',
-  Labor: 'hsl(var(--accent))',
-  Equipment: 'hsl(var(--warning))',
-  Transport: 'hsl(var(--info))',
-  Services: 'hsl(var(--success))',
+  Materials: 'hsl(var(--gold))',
+  Labor: 'hsl(var(--crimson))',
+  Equipment: 'hsl(var(--gold-light))',
+  Transport: 'hsl(var(--crimson-light))',
+  Services: 'hsl(var(--gold-dark))',
   Other: 'hsl(var(--muted-foreground))',
 };
 

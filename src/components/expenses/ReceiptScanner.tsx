@@ -95,7 +95,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
       if (!open) resetState();
     }}>
       <DialogTrigger asChild>
-        <Button className="btn-primary gap-2">
+        <Button className="gap-2 bg-action hover:bg-action/90 text-action-foreground">
           <Camera className="h-4 w-4" />
           Scan Receipt
         </Button>

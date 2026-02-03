@@ -52,8 +52,12 @@
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
     
-    --info: 200 80% 50%;
+    --info: 210 90% 55%;
     --info-foreground: 0 0% 100%;
+    
+    /* Action Blue */
+    --action: 210 90% 55%;
+    --action-foreground: 0 0% 100%;
 
     /* Gold & Red Theme Colors */
     --gold: 42 85% 50%;

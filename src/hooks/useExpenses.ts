@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Expense, ExpenseCategory, ExpenseStats } from '@/types/expense';
+import { Expense, ExpenseCategory, ExpenseStats, ConstructionPhase } from '@/types/expense';
 import { toast } from 'sonner';
 
 export function useExpenses() {
@@ -84,6 +84,7 @@ export function useExpenses() {
         unitPrice: Number(item.unit_price),
         date: item.date,
         category: item.category as ExpenseCategory,
+        phase: ((item as any).phase || 'Foundation') as ConstructionPhase,
         status: item.status as 'pending' | 'approved' | 'rejected',
         receiptUrl: item.receipt_url || undefined,
         createdAt: item.created_at,
@@ -138,6 +139,7 @@ export function useExpenses() {
         unitPrice: Number(data.unit_price),
         date: data.date,
         category: data.category as ExpenseCategory,
+        phase: expense.phase || 'Foundation',
         status: data.status as 'pending' | 'approved' | 'rejected',
         receiptUrl: data.receipt_url || undefined,
         createdAt: data.created_at,

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Sparkles } from 'lucide-react';
-import { Expense, ExpenseCategory, OCRResult } from '@/types/expense';
+import { Expense, ExpenseCategory, OCRResult, EXPENSE_CATEGORIES } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,14 +28,7 @@ interface AddExpenseDialogProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const categories: ExpenseCategory[] = [
-  'Materials',
-  'Labor',
-  'Equipment',
-  'Transport',
-  'Services',
-  'Other',
-];
+const categories = EXPENSE_CATEGORIES;
 
 export function AddExpenseDialog({ onAdd, prefillData, open, onOpenChange }: AddExpenseDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -78,6 +71,7 @@ export function AddExpenseDialog({ onAdd, prefillData, open, onOpenChange }: Add
       unitPrice,
       date: formData.date,
       category: formData.category,
+      phase: 'Foundation', // Default phase for legacy dialog
       status: 'pending',
     });
 

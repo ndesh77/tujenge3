@@ -7,6 +7,7 @@ export interface Expense {
   unitPrice: number;
   date: string;
   category: ExpenseCategory;
+  phase: ConstructionPhase;
   status: ExpenseStatus;
   receiptUrl?: string;
   createdAt: string;
@@ -19,6 +20,34 @@ export type ExpenseCategory =
   | 'Transport'
   | 'Services'
   | 'Other';
+
+export type ConstructionPhase = 
+  | 'Preparation'
+  | 'Site Clearance'
+  | 'Foundation'
+  | 'Walling'
+  | 'Roofing'
+  | 'Finishing'
+  | 'Interiors';
+
+export const CONSTRUCTION_PHASES: ConstructionPhase[] = [
+  'Preparation',
+  'Site Clearance',
+  'Foundation',
+  'Walling',
+  'Roofing',
+  'Finishing',
+  'Interiors',
+];
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'Materials',
+  'Labor',
+  'Equipment',
+  'Transport',
+  'Services',
+  'Other',
+];
 
 export type ExpenseStatus = 'pending' | 'approved' | 'rejected';
 

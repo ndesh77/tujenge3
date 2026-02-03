@@ -1,0 +1,261 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Expense, ExpenseCategory, ConstructionPhase, OCRResult, EXPENSE_CATEGORIES, CONSTRUCTION_PHASES } from '@/types/expense';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Camera, FileText, Sparkles } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ReceiptScanner } from './ReceiptScanner';
+import { toast } from 'sonner';
+import { formatCurrency } from '@/data/mockExpenses';
+
+interface AddExpenseTabProps {
+  onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<Expense | null>;
+}
+
+export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
+  const [formData, setFormData] = useState({
+    description: '',
+    supplier: '',
+    quantity: '',
+    unitPrice: '',
+    date: new Date().toISOString().split('T')[0],
+    category: 'Materials' as ExpenseCategory,
+    phase: 'Foundation' as ConstructionPhase,
+  });
+  const [isPrefilled, setIsPrefilled] = useState(false);
+
+  const handleScanComplete = (data: OCRResult['data']) => {
+    setFormData({
+      description: data.description,
+      supplier: data.supplier,
+      quantity: data.quantity.toString(),
+      unitPrice: data.unitPrice.toString(),
+      date: data.date,
+      category: data.category,
+      phase: 'Foundation', // Default phase
+    });
+    setIsPrefilled(true);
+    toast.success('Receipt scanned!', { description: `Detected: ${data.description}` });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const quantity = parseFloat(formData.quantity) || 0;
+    const unitPrice = parseFloat(formData.unitPrice) || 0;
+    
+    const result = await onAdd({
+      description: formData.description,
+      supplier: formData.supplier,
+      amount: quantity * unitPrice,
+      quantity,
+      unitPrice,
+      date: formData.date,
+      category: formData.category,
+      phase: formData.phase,
+      status: 'pending',
+    });
+
+    if (result) {
+      toast.success('Expense added!', {
+        description: `${formatCurrency(result.amount)} - ${result.description}`,
+      });
+      // Reset form
+      setFormData({
+        description: '',
+        supplier: '',
+        quantity: '',
+        unitPrice: '',
+        date: new Date().toISOString().split('T')[0],
+        category: 'Materials',
+        phase: 'Foundation',
+      });
+      setIsPrefilled(false);
+    }
+  };
+
+  const calculatedAmount = (parseFloat(formData.quantity) || 0) * (parseFloat(formData.unitPrice) || 0);
+
+  return (
+    <div className="pb-24">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mb-6"
+      >
+        <h1 className="text-2xl font-bold text-foreground">Add Expense</h1>
+        <p className="text-muted-foreground mt-1">Scan a receipt or enter manually</p>
+      </motion.div>
+
+      {/* Quick Scan Section */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="card-elevated p-6 mb-6"
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="h-10 w-10 rounded-xl bg-action/10 flex items-center justify-center">
+            <Camera className="h-5 w-5 text-action" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-foreground">Quick Scan</h3>
+            <p className="text-sm text-muted-foreground">Let AI extract receipt data</p>
+          </div>
+        </div>
+        <ReceiptScanner onScanComplete={handleScanComplete} />
+      </motion.div>
+
+      {/* Manual Entry Form */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="card-elevated p-6"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <FileText className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-foreground flex items-center gap-2">
+              Manual Entry
+              {isPrefilled && (
+                <span className="inline-flex items-center gap-1 text-xs font-normal bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                  <Sparkles className="h-3 w-3" />
+                  AI Pre-filled
+                </span>
+              )}
+            </h3>
+            <p className="text-sm text-muted-foreground">Enter expense details</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="description">Description</Label>
+            <Input
+              id="description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="e.g., Cement bags - Grade 42.5"
+              required
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="supplier">Supplier</Label>
+            <Input
+              id="supplier"
+              value={formData.supplier}
+              onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
+              placeholder="e.g., ABC Hardware Ltd"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="quantity">Quantity</Label>
+              <Input
+                id="quantity"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.quantity}
+                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                placeholder="50"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="unitPrice">Unit Price (KES)</Label>
+              <Input
+                id="unitPrice"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.unitPrice}
+                onChange={(e) => setFormData({ ...formData, unitPrice: e.target.value })}
+                placeholder="850"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="date">Date</Label>
+            <Input
+              id="date"
+              type="date"
+              value={formData.date}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="phase">Construction Phase</Label>
+              <Select
+                value={formData.phase}
+                onValueChange={(value: ConstructionPhase) => setFormData({ ...formData, phase: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select phase" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CONSTRUCTION_PHASES.map((phase) => (
+                    <SelectItem key={phase} value={phase}>
+                      {phase}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="category">Category</Label>
+              <Select
+                value={formData.category}
+                onValueChange={(value: ExpenseCategory) => setFormData({ ...formData, category: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {EXPENSE_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Calculated Amount */}
+          <div className="p-4 rounded-lg bg-muted/50 border border-border">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Total Amount</span>
+              <span className="text-2xl font-bold text-primary">
+                KES {calculatedAmount.toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          <Button type="submit" className="w-full btn-primary">
+            Add Expense
+          </Button>
+        </form>
+      </motion.div>
+    </div>
+  );
+}

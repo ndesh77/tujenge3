@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Filter, SlidersHorizontal } from 'lucide-react';
-import { Expense, ExpenseCategory } from '@/types/expense';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import { Expense } from '@/types/expense';
 import { ExpenseRow } from './ExpenseRow';
+import { EditExpenseDialog } from './EditExpenseDialog';
+import { ReceiptPreviewDialog } from './ReceiptPreviewDialog';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -11,15 +13,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useCustomCategories } from '@/hooks/useCustomCategories';
 
 interface ExpenseListProps {
   expenses: Expense[];
+  onUpdateExpense?: (id: string, updates: Partial<Expense>) => Promise<void>;
+  onDeleteExpense?: (id: string) => Promise<void>;
 }
 
-export function ExpenseList({ expenses }: ExpenseListProps) {
+export function ExpenseList({ expenses, onUpdateExpense, onDeleteExpense }: ExpenseListProps) {
+  const { categoryNames } = useCustomCategories();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [viewingReceiptUrl, setViewingReceiptUrl] = useState<string | null>(null);
 
   const filteredExpenses = expenses.filter((expense) => {
     const matchesSearch =
@@ -71,12 +79,11 @@ export function ExpenseList({ expenses }: ExpenseListProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              <SelectItem value="Materials">Materials</SelectItem>
-              <SelectItem value="Labor">Labor</SelectItem>
-              <SelectItem value="Equipment">Equipment</SelectItem>
-              <SelectItem value="Transport">Transport</SelectItem>
-              <SelectItem value="Services">Services</SelectItem>
-              <SelectItem value="Other">Other</SelectItem>
+              {categoryNames.map((cat) => (
+                <SelectItem key={cat} value={cat}>
+                  {cat}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
@@ -98,7 +105,14 @@ export function ExpenseList({ expenses }: ExpenseListProps) {
       <div className="divide-y divide-border/50">
         {filteredExpenses.length > 0 ? (
           filteredExpenses.map((expense, index) => (
-            <ExpenseRow key={expense.id} expense={expense} index={index} />
+            <ExpenseRow 
+              key={expense.id} 
+              expense={expense} 
+              index={index}
+              onEdit={setEditingExpense}
+              onDelete={onDeleteExpense}
+              onViewReceipt={setViewingReceiptUrl}
+            />
           ))
         ) : (
           <div className="p-12 text-center">
@@ -106,6 +120,21 @@ export function ExpenseList({ expenses }: ExpenseListProps) {
           </div>
         )}
       </div>
+
+      {/* Edit Dialog */}
+      <EditExpenseDialog
+        expense={editingExpense}
+        open={!!editingExpense}
+        onOpenChange={(open) => !open && setEditingExpense(null)}
+        onSave={onUpdateExpense || (async () => {})}
+      />
+
+      {/* Receipt Preview Dialog */}
+      <ReceiptPreviewDialog
+        receiptPath={viewingReceiptUrl}
+        open={!!viewingReceiptUrl}
+        onOpenChange={(open) => !open && setViewingReceiptUrl(null)}
+      />
     </motion.div>
   );
 }

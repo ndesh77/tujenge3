@@ -168,6 +168,7 @@ export function useExpenses() {
           unit_price: updates.unitPrice,
           date: updates.date,
           category: updates.category,
+          phase: updates.phase,
           status: updates.status,
           receipt_url: updates.receiptUrl,
         })

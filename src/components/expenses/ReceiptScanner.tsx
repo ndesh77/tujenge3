@@ -4,6 +4,8 @@ import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles, AlertCircle,
 import { OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { scanReceipt } from '@/lib/receiptScanner';
+import { uploadReceiptImage } from '@/lib/receiptStorage';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   Dialog,
   DialogContent,
@@ -14,19 +16,21 @@ import {
 import { toast } from 'sonner';
 
 interface ReceiptScannerProps {
-  onScanComplete: (result: OCRResult['data']) => void;
+  onScanComplete: (result: OCRResult['data'], receiptUrl?: string) => void;
 }
 
 type ScanState = 'idle' | 'uploading' | 'processing' | 'complete' | 'error';
 type InputMode = 'select' | 'camera' | 'file';
 
 export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [inputMode, setInputMode] = useState<InputMode>('select');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -39,12 +43,20 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
     // Create preview
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
+    setCurrentFile(file);
     setScanState('uploading');
     setErrorMessage(null);
 
     try {
-      // Short delay for UX
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      // Upload to storage first
+      let receiptUrl: string | undefined;
+      if (user) {
+        const uploadedUrl = await uploadReceiptImage(file, user.id);
+        if (uploadedUrl) {
+          receiptUrl = uploadedUrl;
+        }
+      }
+
       setScanState('processing');
 
       // Call real AI OCR
@@ -57,7 +69,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
       setScanState('complete');
       await new Promise((resolve) => setTimeout(resolve, 500));
       
-      onScanComplete(result.data);
+      onScanComplete(result.data, receiptUrl);
       setIsOpen(false);
       
     } catch (error) {
@@ -74,6 +86,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
     setScanState('idle');
     setInputMode('select');
     setPreviewUrl(null);
+    setCurrentFile(null);
     setErrorMessage(null);
   };
 

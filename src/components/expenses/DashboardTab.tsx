@@ -20,9 +20,11 @@ interface DashboardTabProps {
   expenses: Expense[];
   stats: ExpenseStats;
   loading: boolean;
+  onUpdateExpense: (id: string, updates: Partial<Expense>) => Promise<void>;
+  onDeleteExpense: (id: string) => Promise<void>;
 }
 
-export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
+export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDeleteExpense }: DashboardTabProps) {
   const { filters, filteredExpenses, filteredStats, updateFilters } = useExpenseFilters(expenses);
   
   const now = new Date();
@@ -97,7 +99,11 @@ export function DashboardTab({ expenses, stats, loading }: DashboardTabProps) {
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : (
-        <ExpenseList expenses={filteredExpenses} />
+        <ExpenseList 
+          expenses={filteredExpenses}
+          onUpdateExpense={onUpdateExpense}
+          onDeleteExpense={onDeleteExpense}
+        />
       )}
     </div>
   );

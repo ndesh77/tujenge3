@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Building2, Calendar, MoreHorizontal } from 'lucide-react';
+import { Building2, Calendar, MoreHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { CategoryBadge } from './CategoryBadge';
 import { formatCurrency, formatDate } from '@/data/mockExpenses';
@@ -14,14 +14,19 @@ import { Button } from '@/components/ui/button';
 interface ExpenseRowProps {
   expense: Expense;
   index: number;
+  onEdit?: (expense: Expense) => void;
+  onDelete?: (id: string) => void;
+  onViewReceipt?: (receiptUrl: string) => void;
 }
 
-export function ExpenseRow({ expense, index }: ExpenseRowProps) {
+export function ExpenseRow({ expense, index, onEdit, onDelete, onViewReceipt }: ExpenseRowProps) {
   const statusStyles = {
     pending: 'bg-warning/10 text-warning border-warning/20',
     approved: 'bg-success/10 text-success border-success/20',
     rejected: 'bg-destructive/10 text-destructive border-destructive/20',
   };
+
+  const hasReceipt = !!expense.receiptUrl;
 
   return (
     <motion.div
@@ -34,6 +39,11 @@ export function ExpenseRow({ expense, index }: ExpenseRowProps) {
         <div className="flex items-center gap-3 mb-1">
           <h4 className="font-medium text-foreground truncate">{expense.description}</h4>
           <CategoryBadge category={expense.category} />
+          {hasReceipt && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs">
+              <ImageIcon className="h-3 w-3" />
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
@@ -68,9 +78,20 @@ export function ExpenseRow({ expense, index }: ExpenseRowProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>View Details</DropdownMenuItem>
-            <DropdownMenuItem>Edit</DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+            {hasReceipt && (
+              <DropdownMenuItem onClick={() => onViewReceipt?.(expense.receiptUrl!)}>
+                View Receipt
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => onEdit?.(expense)}>
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              className="text-destructive"
+              onClick={() => onDelete?.(expense.id)}
+            >
+              Delete
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

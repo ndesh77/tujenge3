@@ -28,6 +28,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
     date: new Date().toISOString().split('T')[0],
     category: '',
     phase: '',
+    receiptUrl: undefined as string | undefined,
   });
   const [isPrefilled, setIsPrefilled] = useState(false);
 
@@ -35,7 +36,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
   const defaultCategory = categoryNames[0] || 'Materials';
   const defaultPhase = phaseNames[2] || 'Foundation';
 
-  const handleScanComplete = (data: OCRResult['data']) => {
+  const handleScanComplete = (data: OCRResult['data'], receiptUrl?: string) => {
     // Map AI category to user's categories
     const matchedCategory = categoryNames.find(
       c => c.toLowerCase() === data.category.toLowerCase()
@@ -49,6 +50,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
       date: data.date,
       category: matchedCategory,
       phase: formData.phase || defaultPhase,
+      receiptUrl: receiptUrl,
     });
     setIsPrefilled(true);
     toast.success('Receipt scanned!', { description: `Detected: ${data.description}` });
@@ -69,6 +71,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
       category: formData.category || defaultCategory,
       phase: formData.phase || defaultPhase,
       status: 'pending',
+      receiptUrl: formData.receiptUrl,
     });
 
     if (result) {
@@ -84,6 +87,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
         date: new Date().toISOString().split('T')[0],
         category: '',
         phase: '',
+        receiptUrl: undefined,
       });
       setIsPrefilled(false);
     }

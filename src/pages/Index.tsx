@@ -11,7 +11,7 @@ import { useState } from 'react';
 
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
-  const { expenses, stats, loading: expensesLoading, addExpense } = useExpenses();
+  const { expenses, stats, loading: expensesLoading, addExpense, updateExpense, deleteExpense } = useExpenses();
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
 
   // Show loading while checking auth
@@ -37,7 +37,9 @@ const Index = () => {
           <DashboardTab 
             expenses={expenses} 
             stats={stats} 
-            loading={expensesLoading} 
+            loading={expensesLoading}
+            onUpdateExpense={updateExpense}
+            onDeleteExpense={deleteExpense}
           />
         )}
         {activeTab === 'add' && (

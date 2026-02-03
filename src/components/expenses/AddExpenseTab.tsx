@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Expense, ExpenseCategory, ConstructionPhase, OCRResult, EXPENSE_CATEGORIES, CONSTRUCTION_PHASES } from '@/types/expense';
+import { Expense, OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,32 +15,46 @@ import {
 import { ReceiptScanner } from './ReceiptScanner';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
+import { useCustomCategories } from '@/hooks/useCustomCategories';
+import { useCustomPhases } from '@/hooks/useCustomPhases';
 
 interface AddExpenseTabProps {
   onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<Expense | null>;
 }
 
 export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
+  const { categoryNames, isLoading: categoriesLoading } = useCustomCategories();
+  const { phaseNames, isLoading: phasesLoading } = useCustomPhases();
+
   const [formData, setFormData] = useState({
     description: '',
     supplier: '',
     quantity: '',
     unitPrice: '',
     date: new Date().toISOString().split('T')[0],
-    category: 'Materials' as ExpenseCategory,
-    phase: 'Foundation' as ConstructionPhase,
+    category: '',
+    phase: '',
   });
   const [isPrefilled, setIsPrefilled] = useState(false);
 
+  // Set defaults once data loads
+  const defaultCategory = categoryNames[0] || 'Materials';
+  const defaultPhase = phaseNames[2] || 'Foundation'; // Usually Foundation is 3rd
+
   const handleScanComplete = (data: OCRResult['data']) => {
+    // Map AI category to user's categories
+    const matchedCategory = categoryNames.find(
+      c => c.toLowerCase() === data.category.toLowerCase()
+    ) || defaultCategory;
+
     setFormData({
       description: data.description,
       supplier: data.supplier,
       quantity: data.quantity.toString(),
       unitPrice: data.unitPrice.toString(),
       date: data.date,
-      category: data.category,
-      phase: 'Foundation', // Default phase
+      category: matchedCategory,
+      phase: formData.phase || defaultPhase,
     });
     setIsPrefilled(true);
     toast.success('Receipt scanned!', { description: `Detected: ${data.description}` });
@@ -58,8 +72,8 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
       quantity,
       unitPrice,
       date: formData.date,
-      category: formData.category,
-      phase: formData.phase,
+      category: formData.category || defaultCategory,
+      phase: formData.phase || defaultPhase,
       status: 'pending',
     });
 
@@ -74,14 +88,16 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
         quantity: '',
         unitPrice: '',
         date: new Date().toISOString().split('T')[0],
-        category: 'Materials',
-        phase: 'Foundation',
+        category: '',
+        phase: '',
       });
       setIsPrefilled(false);
     }
   };
 
   const calculatedAmount = (parseFloat(formData.quantity) || 0) * (parseFloat(formData.unitPrice) || 0);
+
+  const isLoading = categoriesLoading || phasesLoading;
 
   return (
     <div className="pb-24">
@@ -206,14 +222,15 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
             <div>
               <Label htmlFor="phase">Construction Phase</Label>
               <Select
-                value={formData.phase}
-                onValueChange={(value: ConstructionPhase) => setFormData({ ...formData, phase: value })}
+                value={formData.phase || defaultPhase}
+                onValueChange={(value) => setFormData({ ...formData, phase: value })}
+                disabled={isLoading}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select phase" />
+                  <SelectValue placeholder={isLoading ? "Loading..." : "Select phase"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {CONSTRUCTION_PHASES.map((phase) => (
+                  {phaseNames.map((phase) => (
                     <SelectItem key={phase} value={phase}>
                       {phase}
                     </SelectItem>
@@ -224,14 +241,15 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
             <div>
               <Label htmlFor="category">Category</Label>
               <Select
-                value={formData.category}
-                onValueChange={(value: ExpenseCategory) => setFormData({ ...formData, category: value })}
+                value={formData.category || defaultCategory}
+                onValueChange={(value) => setFormData({ ...formData, category: value })}
+                disabled={isLoading}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder={isLoading ? "Loading..." : "Select category"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {EXPENSE_CATEGORIES.map((cat) => (
+                  {categoryNames.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {cat}
                     </SelectItem>
@@ -251,7 +269,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
             </div>
           </div>
 
-          <Button type="submit" className="w-full btn-primary">
+          <Button type="submit" className="w-full btn-primary" disabled={isLoading}>
             Add Expense
           </Button>
         </form>

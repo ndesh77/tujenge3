@@ -6,31 +6,26 @@ export interface Expense {
   quantity: number;
   unitPrice: number;
   date: string;
-  category: ExpenseCategory;
-  phase: ConstructionPhase;
+  category: string; // Dynamic - user-defined categories
+  phase: string;    // Dynamic - user-defined phases
   status: ExpenseStatus;
   receiptUrl?: string;
   createdAt: string;
 }
 
-export type ExpenseCategory = 
-  | 'Materials'
-  | 'Labor'
-  | 'Equipment'
-  | 'Transport'
-  | 'Services'
-  | 'Other';
+// Default categories - for reference only, actual categories come from database
+export const DEFAULT_EXPENSE_CATEGORIES = [
+  'Materials',
+  'Labor',
+  'Equipment',
+  'Transport',
+  'Services',
+  'Utilities',
+  'Other',
+];
 
-export type ConstructionPhase = 
-  | 'Preparation'
-  | 'Site Clearance'
-  | 'Foundation'
-  | 'Walling'
-  | 'Roofing'
-  | 'Finishing'
-  | 'Interiors';
-
-export const CONSTRUCTION_PHASES: ConstructionPhase[] = [
+// Default phases - for reference only, actual phases come from database
+export const DEFAULT_CONSTRUCTION_PHASES = [
   'Preparation',
   'Site Clearance',
   'Foundation',
@@ -40,14 +35,12 @@ export const CONSTRUCTION_PHASES: ConstructionPhase[] = [
   'Interiors',
 ];
 
-export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
-  'Materials',
-  'Labor',
-  'Equipment',
-  'Transport',
-  'Services',
-  'Other',
-];
+// Keep for backwards compatibility in filters
+export type ExpenseCategory = string;
+export type ConstructionPhase = string;
+
+export const CONSTRUCTION_PHASES = DEFAULT_CONSTRUCTION_PHASES;
+export const EXPENSE_CATEGORIES = DEFAULT_EXPENSE_CATEGORIES;
 
 export type ExpenseStatus = 'pending' | 'approved' | 'rejected';
 

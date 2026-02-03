@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/Header';
 import { BottomTabBar, TabType } from '@/components/layout/BottomTabBar';
 import { DashboardTab } from '@/components/expenses/DashboardTab';
 import { AddExpenseTab } from '@/components/expenses/AddExpenseTab';
+import { SettingsTab } from '@/components/settings/SettingsTab';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
@@ -41,6 +42,9 @@ const Index = () => {
         )}
         {activeTab === 'add' && (
           <AddExpenseTab onAdd={addExpense} />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsTab />
         )}
       </main>
 

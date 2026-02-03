@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles, AlertCircle } from 'lucide-react';
+import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles, AlertCircle, Image } from 'lucide-react';
 import { OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { scanReceipt } from '@/lib/receiptScanner';
@@ -18,14 +18,17 @@ interface ReceiptScannerProps {
 }
 
 type ScanState = 'idle' | 'uploading' | 'processing' | 'complete' | 'error';
+type InputMode = 'select' | 'camera' | 'file';
 
 export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [scanState, setScanState] = useState<ScanState>('idle');
+  const [inputMode, setInputMode] = useState<InputMode>('select');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -69,6 +72,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
 
   const resetState = () => {
     setScanState('idle');
+    setInputMode('select');
     setPreviewUrl(null);
     setErrorMessage(null);
   };
@@ -87,6 +91,35 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
 
   const handleDragLeave = () => {
     setIsDragging(false);
+  };
+
+  const openCamera = () => {
+    setInputMode('camera');
+    // Trigger camera input
+    setTimeout(() => {
+      cameraInputRef.current?.click();
+    }, 100);
+  };
+
+  const openFilePicker = () => {
+    setInputMode('file');
+    fileInputRef.current?.click();
+  };
+
+  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    } else {
+      setInputMode('select');
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    }
   };
 
   return (
@@ -108,49 +141,75 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
           </DialogTitle>
         </DialogHeader>
 
+        {/* Hidden inputs for camera and file */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={handleCameraCapture}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+
         <div className="mt-4">
           <AnimatePresence mode="wait">
-            {scanState === 'idle' && (
+            {scanState === 'idle' && inputMode === 'select' && (
               <motion.div
-                key="upload"
+                key="select-mode"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                className="space-y-4"
               >
+                {/* Camera option */}
+                <button
+                  onClick={openCamera}
+                  className="w-full p-6 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 hover:border-primary/50 transition-all duration-200 group"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
+                      <Camera className="h-7 w-7 text-primary" />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-foreground">Take Photo</p>
+                      <p className="text-sm text-muted-foreground">
+                        Open camera to capture receipt directly
+                      </p>
+                    </div>
+                  </div>
+                </button>
+
+                {/* File upload option */}
                 <div
                   className={`upload-zone ${isDragging ? 'active' : ''}`}
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={openFilePicker}
                 >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleFileSelect(file);
-                    }}
-                  />
-                  <div className="flex flex-col items-center gap-4">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
-                      <Upload className="h-8 w-8 text-primary" />
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
+                      <Image className="h-7 w-7 text-muted-foreground" />
                     </div>
-                    <div>
-                      <p className="font-medium text-foreground">
-                        Drop your receipt here
+                    <div className="text-left">
+                      <p className="font-semibold text-foreground">Upload Image</p>
+                      <p className="text-sm text-muted-foreground">
+                        Drop file here or click to browse
                       </p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        or click to browse files
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <FileText className="h-3.5 w-3.5" />
-                      <span>Supports JPG, PNG up to 10MB</span>
                     </div>
                   </div>
+                </div>
+
+                <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-2">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Supports JPG, PNG up to 10MB</span>
                 </div>
               </motion.div>
             )}

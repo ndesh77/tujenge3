@@ -63,7 +63,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
     
     const result = await onAdd({
       description: formData.description,
-      supplier: formData.supplier,
+      supplier: formData.supplier || 'Not specified',
       amount: quantity * unitPrice,
       quantity,
       unitPrice,
@@ -153,32 +153,51 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Date - First field */}
           <div>
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="date" className="text-sm font-medium">Purchase Date</Label>
+            <Input
+              id="date"
+              type="date"
+              value={formData.date}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+              className="mt-1.5"
+              required
+            />
+          </div>
+
+          {/* Description */}
+          <div>
+            <Label htmlFor="description" className="text-sm font-medium">Item Description</Label>
             <Input
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="e.g., Cement bags - Grade 42.5"
+              className="mt-1.5"
               required
             />
           </div>
 
+          {/* Supplier - Optional */}
           <div>
-            <Label htmlFor="supplier">Supplier</Label>
+            <Label htmlFor="supplier" className="text-sm font-medium">
+              Supplier Name <span className="text-muted-foreground font-normal">(optional)</span>
+            </Label>
             <Input
               id="supplier"
               value={formData.supplier}
               onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
               placeholder="e.g., ABC Hardware Ltd"
-              required
+              className="mt-1.5"
             />
           </div>
 
+          {/* Quantity & Unit Price - Side by side */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="quantity">Quantity</Label>
+              <Label htmlFor="quantity" className="text-sm font-medium">Quantity</Label>
               <Input
                 id="quantity"
                 type="number"
@@ -187,11 +206,12 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
                 placeholder="50"
+                className="mt-1.5"
                 required
               />
             </div>
             <div>
-              <Label htmlFor="unitPrice">Unit Price (KES)</Label>
+              <Label htmlFor="unitPrice" className="text-sm font-medium">Unit Price (KES)</Label>
               <Input
                 id="unitPrice"
                 type="number"
@@ -200,23 +220,15 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
                 value={formData.unitPrice}
                 onChange={(e) => setFormData({ ...formData, unitPrice: e.target.value })}
                 placeholder="850"
+                className="mt-1.5"
                 required
               />
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="date">Date</Label>
-            <Input
-              id="date"
-              type="date"
-              value={formData.date}
-              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+          {/* Phase & Category - Stacked for better readability */}
+          <div className="space-y-4 pt-2 border-t border-border/50">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">Classification</p>
             <InlineAddSelect
               label="Construction Phase"
               value={formData.phase || defaultPhase}
@@ -227,7 +239,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
               isLoading={isLoading}
             />
             <InlineAddSelect
-              label="Category"
+              label="Expense Category"
               value={formData.category || defaultCategory}
               options={categoryNames}
               onValueChange={(value) => setFormData({ ...formData, category: value })}

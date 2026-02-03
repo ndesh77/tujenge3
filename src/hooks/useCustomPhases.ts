@@ -168,9 +168,14 @@ export function useCustomPhases() {
     fetchPhases();
   }, [user]);
 
+  // Deduplicate phase names (case-insensitive)
+  const uniquePhaseNames = Array.from(
+    new Map(phases.map(p => [p.name.toLowerCase(), p.name])).values()
+  );
+
   return {
     phases,
-    phaseNames: phases.map(p => p.name),
+    phaseNames: uniquePhaseNames,
     isLoading,
     addPhase,
     deletePhase,

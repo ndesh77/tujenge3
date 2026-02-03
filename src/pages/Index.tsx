@@ -43,7 +43,7 @@ const Index = () => {
           />
         )}
         {activeTab === 'add' && (
-          <AddExpenseTab onAdd={addExpense} />
+          <AddExpenseTab onAdd={addExpense} expenses={expenses} />
         )}
         {activeTab === 'settings' && (
           <SettingsTab />

@@ -1,13 +1,13 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Wallet, 
   TrendingUp, 
-  Clock, 
   FileText,
   Loader2 
 } from 'lucide-react';
 import { StatCard } from './StatCard';
-import { ExpenseList } from './ExpenseList';
+import { RecentPurchasesList } from './RecentPurchasesList';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
 import { CategoryBreakdownChart } from './CategoryBreakdownChart';
 import { PhaseBreakdownChart } from './PhaseBreakdownChart';
@@ -34,7 +34,7 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
   });
   const thisMonthTotal = thisMonthExpenses.reduce((sum, exp) => sum + exp.amount, 0);
 
-  const hasFilters = filters.category !== 'all' || filters.phase !== 'all' || filters.dateFrom !== '' || filters.dateTo !== '';
+  const hasFilters = filters.category !== 'all' || filters.phase !== 'all' || filters.dateFrom !== '' || filters.dateTo !== '' || filters.amountMin !== '' || filters.amountMax !== '';
 
   return (
     <div className="pb-24">
@@ -51,11 +51,8 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
         </p>
       </motion.div>
 
-      {/* Filters */}
-      <ExpenseFilters filters={filters} onFiltersChange={updateFilters} />
-
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-3 gap-3 mb-6">
         <StatCard
           title="Total Expenses"
           value={formatCurrency(filteredStats.totalAmount)}
@@ -71,40 +68,41 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
           delay={0.1}
         />
         <StatCard
-          title="Pending"
-          value={formatCurrency(filteredStats.pendingAmount)}
-          subtitle={`${filteredStats.pendingCount} items`}
-          icon={Clock}
-          delay={0.2}
-        />
-        <StatCard
           title="Categories"
           value={Object.values(filteredStats.categoryBreakdown).filter(v => v > 0).length.toString()}
           subtitle="Active"
           icon={FileText}
-          delay={0.3}
+          delay={0.2}
         />
       </div>
 
-      {/* Charts */}
-      <div className="space-y-6 mb-6">
+      {/* Recent Expenses - First */}
+      <div className="mb-6">
+        {loading ? (
+          <div className="card-elevated p-8 flex items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          </div>
+        ) : (
+          <RecentPurchasesList 
+            expenses={filteredExpenses}
+            title="Recent Expenses"
+            maxItems={6}
+            showActions={true}
+            onUpdateExpense={onUpdateExpense}
+            onDeleteExpense={onDeleteExpense}
+          />
+        )}
+      </div>
+
+      {/* Filters - Second */}
+      <ExpenseFilters filters={filters} onFiltersChange={updateFilters} />
+
+      {/* Charts - Last */}
+      <div className="space-y-6 mt-6">
         <MonthlyTrendChart expenses={filteredExpenses} />
         <CategoryBreakdownChart data={filteredStats.categoryBreakdown} />
         <PhaseBreakdownChart data={filteredStats.phaseBreakdown} />
       </div>
-
-      {/* Recent Expenses */}
-      {loading ? (
-        <div className="card-elevated p-8 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        </div>
-      ) : (
-        <ExpenseList 
-          expenses={filteredExpenses}
-          onUpdateExpense={onUpdateExpense}
-          onDeleteExpense={onDeleteExpense}
-        />
-      )}
     </div>
   );
 }

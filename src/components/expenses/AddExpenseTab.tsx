@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Camera, FileText, Sparkles } from 'lucide-react';
 import { ReceiptScanner } from './ReceiptScanner';
 import { InlineAddSelect } from './InlineAddSelect';
+import { RecentPurchasesList } from './RecentPurchasesList';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
 import { useCustomCategories } from '@/hooks/useCustomCategories';
@@ -14,9 +15,10 @@ import { useCustomPhases } from '@/hooks/useCustomPhases';
 
 interface AddExpenseTabProps {
   onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<Expense | null>;
+  expenses?: Expense[];
 }
 
-export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
+export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
   const { categoryNames, addCategory, isLoading: categoriesLoading } = useCustomCategories();
   const { phaseNames, addPhase, isLoading: phasesLoading } = useCustomPhases();
 
@@ -105,7 +107,7 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="text-2xl font-bold text-foreground">Add Expense</h1>
+        <h1 className="text-2xl font-bold text-foreground">Record Expense</h1>
         <p className="text-muted-foreground mt-1">Scan a receipt or enter manually</p>
       </motion.div>
 
@@ -264,6 +266,15 @@ export function AddExpenseTab({ onAdd }: AddExpenseTabProps) {
           </Button>
         </form>
       </motion.div>
+
+      {/* Recent Purchases */}
+      <div className="mt-6">
+        <RecentPurchasesList 
+          expenses={expenses} 
+          maxItems={4}
+          showActions={false}
+        />
+      </div>
     </div>
   );
 }

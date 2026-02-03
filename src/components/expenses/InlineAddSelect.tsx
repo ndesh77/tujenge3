@@ -70,7 +70,19 @@ export function InlineAddSelect({
 
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <div className="flex items-baseline justify-between">
+        <Label>{label}</Label>
+        <span className="text-xs text-muted-foreground">
+          Select or <button 
+            type="button" 
+            onClick={() => setIsAddingNew(true)} 
+            className="text-primary hover:underline font-medium"
+            disabled={isLoading}
+          >
+            add new
+          </button>
+        </span>
+      </div>
       <div className="flex gap-2">
         <Select
           value={value}
@@ -97,6 +109,7 @@ export function InlineAddSelect({
               size="icon"
               className="shrink-0"
               disabled={isLoading}
+              title={`Add new ${label.toLowerCase()}`}
             >
               <Plus className="h-4 w-4" />
             </Button>
@@ -107,7 +120,7 @@ export function InlineAddSelect({
               <Input
                 value={newValue}
                 onChange={(e) => setNewValue(e.target.value)}
-                placeholder={`New ${label.toLowerCase()} name`}
+                placeholder={`Enter ${label.toLowerCase()} name`}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();

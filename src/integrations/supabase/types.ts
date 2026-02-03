@@ -143,6 +143,39 @@ export type Database = {
         }
         Relationships: []
       }
+      shared_access: {
+        Row: {
+          created_at: string
+          id: string
+          owner_id: string
+          role: Database["public"]["Enums"]["access_role"]
+          shared_with_email: string
+          shared_with_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_id: string
+          role?: Database["public"]["Enums"]["access_role"]
+          shared_with_email: string
+          shared_with_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+          role?: Database["public"]["Enums"]["access_role"]
+          shared_with_email?: string
+          shared_with_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -151,7 +184,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      access_role: "viewer" | "commenter" | "editor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -278,6 +311,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      access_role: ["viewer", "commenter", "editor"],
+    },
   },
 } as const

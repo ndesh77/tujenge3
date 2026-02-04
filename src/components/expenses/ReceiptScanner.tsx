@@ -1,9 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles, AlertCircle, Image } from 'lucide-react';
+import { Upload, Camera, FileText, Loader2, CheckCircle2, Sparkles, AlertCircle, Image, FileUp } from 'lucide-react';
 import { OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
-import { scanReceipt } from '@/lib/receiptScanner';
+import { Progress } from '@/components/ui/progress';
+import { scanReceipt, scanPDF } from '@/lib/receiptScanner';
 import { uploadReceiptImage } from '@/lib/receiptStorage';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -22,6 +23,10 @@ interface ReceiptScannerProps {
 type ScanState = 'idle' | 'uploading' | 'processing' | 'complete' | 'error';
 type InputMode = 'select' | 'camera' | 'file';
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
+const SUPPORTED_PDF_TYPE = 'application/pdf';
+
 export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -30,27 +35,53 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [statusMessage, setStatusMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file');
+  const validateFile = (file: File): string | null => {
+    if (file.size > MAX_FILE_SIZE) {
+      return 'File size exceeds 10MB limit';
+    }
+    
+    const isImage = SUPPORTED_IMAGE_TYPES.includes(file.type);
+    const isPDF = file.type === SUPPORTED_PDF_TYPE;
+    
+    if (!isImage && !isPDF) {
+      return 'Please upload an image (JPG, PNG, WebP) or PDF file';
+    }
+    
+    return null;
+  };
+
+  const handleFileSelect = useCallback(async (file: File) => {
+    const validationError = validateFile(file);
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
 
-    // Create preview
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    setCurrentFile(file);
+    const isPDF = file.type === SUPPORTED_PDF_TYPE;
+    
+    // Create preview for images
+    if (!isPDF) {
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+    } else {
+      setPreviewUrl(null);
+    }
+    
     setScanState('uploading');
     setErrorMessage(null);
+    setProgress(10);
+    setStatusMessage('Uploading file...');
 
     try {
       // Upload to storage first
       let receiptUrl: string | undefined;
       if (user) {
+        setProgress(20);
         const uploadedUrl = await uploadReceiptImage(file, user.id);
         if (uploadedUrl) {
           receiptUrl = uploadedUrl;
@@ -58,19 +89,35 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
       }
 
       setScanState('processing');
+      setProgress(40);
+      setStatusMessage(isPDF ? 'Processing PDF...' : 'AI analyzing receipt...');
 
-      // Call real AI OCR
-      const result = await scanReceipt(file);
+      // Call appropriate scanner
+      let result: OCRResult;
+      
+      if (isPDF) {
+        setProgress(50);
+        setStatusMessage('Extracting text from PDF...');
+        result = await scanPDF(file);
+      } else {
+        result = await scanReceipt(file);
+      }
+
+      setProgress(90);
+      setStatusMessage('Finalizing results...');
 
       if (!result.success) {
         throw new Error('Failed to process receipt');
       }
 
+      setProgress(100);
       setScanState('complete');
       await new Promise((resolve) => setTimeout(resolve, 500));
       
-      // Pass the preview URL along with the result
-      onScanComplete(result.data, receiptUrl, url);
+      // Get local preview URL for images
+      const localPreviewUrl = !isPDF ? URL.createObjectURL(file) : undefined;
+      
+      onScanComplete(result.data, receiptUrl, localPreviewUrl);
       setIsOpen(false);
       
     } catch (error) {
@@ -81,14 +128,15 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
         description: error instanceof Error ? error.message : 'Unknown error'
       });
     }
-  };
+  }, [user, onScanComplete]);
 
   const resetState = () => {
     setScanState('idle');
     setInputMode('select');
     setPreviewUrl(null);
-    setCurrentFile(null);
     setErrorMessage(null);
+    setProgress(0);
+    setStatusMessage('');
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -109,7 +157,6 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
 
   const openCamera = () => {
     setInputMode('camera');
-    // Trigger camera input
     setTimeout(() => {
       cameraInputRef.current?.click();
     }, 100);
@@ -167,7 +214,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,application/pdf"
           className="hidden"
           onChange={handleFileChange}
         />
@@ -210,12 +257,12 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
                 >
                   <div className="flex items-center gap-4">
                     <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
-                      <Image className="h-7 w-7 text-muted-foreground" />
+                      <FileUp className="h-7 w-7 text-muted-foreground" />
                     </div>
                     <div className="text-left">
-                      <p className="font-semibold text-foreground">Upload Image</p>
+                      <p className="font-semibold text-foreground">Upload File</p>
                       <p className="text-sm text-muted-foreground">
-                        Drop file here or click to browse
+                        Drop image or PDF, or click to browse
                       </p>
                     </div>
                   </div>
@@ -223,7 +270,7 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
 
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-2">
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Supports JPG, PNG up to 10MB • Extracts all items from receipt</span>
+                  <span>Supports JPG, PNG, PDF up to 10MB • Extracts handwritten text</span>
                 </div>
               </motion.div>
             )}
@@ -236,73 +283,74 @@ export function ReceiptScanner({ onScanComplete }: ReceiptScannerProps) {
                 exit={{ opacity: 0, scale: 0.95 }}
                 className="relative"
               >
-                {previewUrl && (
-                  <div className="relative overflow-hidden rounded-xl">
+                <div className="relative overflow-hidden rounded-xl border border-border bg-muted/30 min-h-[256px]">
+                  {previewUrl ? (
                     <img
                       src={previewUrl}
                       alt="Receipt preview"
                       className="w-full h-64 object-cover"
                     />
-                    
-                    {/* Scan overlay */}
-                    {scanState === 'processing' && (
-                      <div className="absolute inset-0 bg-gradient-to-b from-primary/20 to-transparent">
-                        <div className="absolute inset-x-0 h-0.5 bg-primary shadow-glow scan-line" />
-                      </div>
-                    )}
+                  ) : (
+                    <div className="w-full h-64 flex items-center justify-center bg-muted/50">
+                      <FileText className="h-16 w-16 text-muted-foreground/50" />
+                    </div>
+                  )}
+                  
+                  {/* Scan overlay */}
+                  {scanState === 'processing' && (
+                    <div className="absolute inset-0 bg-gradient-to-b from-primary/20 to-transparent">
+                      <div className="absolute inset-x-0 h-0.5 bg-primary shadow-glow scan-line" />
+                    </div>
+                  )}
 
-                    {/* Status overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm">
-                      <div className="text-center">
-                        {scanState === 'uploading' && (
-                          <>
+                  {/* Status overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm">
+                    <div className="text-center px-6 max-w-sm">
+                      {(scanState === 'uploading' || scanState === 'processing') && (
+                        <>
+                          <div className="relative">
                             <Loader2 className="h-10 w-10 text-primary animate-spin mx-auto" />
-                            <p className="mt-3 font-medium text-foreground">Uploading...</p>
-                          </>
-                        )}
-                        {scanState === 'processing' && (
-                          <>
-                            <div className="relative">
-                              <Loader2 className="h-10 w-10 text-primary animate-spin mx-auto" />
-                              <Sparkles className="h-5 w-5 text-primary absolute -top-1 -right-1 animate-pulse" />
-                            </div>
-                            <p className="mt-3 font-medium text-foreground">AI Processing...</p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                              Extracting all items from receipt
-                            </p>
-                          </>
-                        )}
-                        {scanState === 'complete' && (
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: 'spring', bounce: 0.5 }}
+                            <Sparkles className="h-5 w-5 text-primary absolute -top-1 -right-1 animate-pulse" />
+                          </div>
+                          <p className="mt-3 font-medium text-foreground">{statusMessage || 'Processing...'}</p>
+                          <div className="mt-3 w-full">
+                            <Progress value={progress} className="h-2" />
+                          </div>
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            {scanState === 'processing' ? 'Extracting items including handwritten text...' : 'Please wait...'}
+                          </p>
+                        </>
+                      )}
+                      {scanState === 'complete' && (
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: 'spring', bounce: 0.5 }}
+                        >
+                          <CheckCircle2 className="h-12 w-12 text-success mx-auto" />
+                          <p className="mt-3 font-medium text-foreground">Scan Complete!</p>
+                        </motion.div>
+                      )}
+                      {scanState === 'error' && (
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                        >
+                          <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
+                          <p className="mt-3 font-medium text-foreground">Scan Failed</p>
+                          <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
+                          <Button 
+                            variant="outline" 
+                            className="mt-4" 
+                            onClick={resetState}
                           >
-                            <CheckCircle2 className="h-12 w-12 text-success mx-auto" />
-                            <p className="mt-3 font-medium text-foreground">Scan Complete!</p>
-                          </motion.div>
-                        )}
-                        {scanState === 'error' && (
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                          >
-                            <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
-                            <p className="mt-3 font-medium text-foreground">Scan Failed</p>
-                            <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
-                            <Button 
-                              variant="outline" 
-                              className="mt-4" 
-                              onClick={resetState}
-                            >
-                              Try Again
-                            </Button>
-                          </motion.div>
-                        )}
-                      </div>
+                            Try Again
+                          </Button>
+                        </motion.div>
+                      )}
                     </div>
                   </div>
-                )}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

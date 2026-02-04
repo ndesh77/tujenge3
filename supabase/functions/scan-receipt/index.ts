@@ -52,25 +52,33 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-const systemPrompt = `You are an expert receipt/invoice OCR system specialized in construction and building materials. Extract ALL line items with high accuracy.
+const systemPrompt = `You are an expert receipt/invoice OCR system specialized in construction and building materials. Extract ALL line items with extremely high accuracy, including handwritten receipts.
 
 CRITICAL EXTRACTION RULES:
 
-1. SUPPLIER: Look at the TOP of the receipt for company name, logo text, letterhead, or store name.
+1. SUPPLIER: Look at the TOP of the receipt for company name, logo text, letterhead, or store name. For handwritten receipts, look for any business name or stamp.
 
-2. DATE: Find "Date", "Invoice Date", "Purchase Date" - convert to YYYY-MM-DD format. Use today's date if not found.
+2. DATE: Find "Date", "Invoice Date", "Purchase Date" - convert to YYYY-MM-DD format. For handwritten dates, interpret various formats (DD/MM/YY, MM-DD-YYYY, written months). Use today's date if not found.
 
 3. LINE ITEMS - THIS IS CRITICAL:
    - Extract EVERY individual item/product listed on the receipt
+   - For handwritten receipts, carefully decipher each line even if partially unclear
    - Each item should have: description, quantity, unit price, and total amount
    - Look for itemized lists, product codes, SKUs, or individual line entries
    - If quantities aren't shown, use 1
    - Calculate unit price from total if not explicit (total / quantity)
+   - For unclear handwriting, make best interpretation and note lower confidence
 
-4. CATEGORIES: For EACH item, assign the BEST category from:
+4. HANDWRITTEN TEXT HANDLING:
+   - Carefully interpret handwritten numbers and text
+   - Common confusions: 1/7, 4/9, 5/6, 0/O - use context to determine
+   - Look for currency symbols or patterns to identify amounts
+   - Interpret abbreviated words based on construction context
+
+5. CATEGORIES: For EACH item, assign the BEST category from:
    Materials, Labor, Equipment, Transport, Services, Utilities, Other
 
-5. TOTAL: Sum of all items should match receipt total (use as verification)
+6. TOTAL: Sum of all items should match receipt total (use as verification)
 
 RESPONSE FORMAT - Return a JSON object:
 {
@@ -84,13 +92,6 @@ RESPONSE FORMAT - Return a JSON object:
       "unitPrice": 100.00,
       "amount": 100.00,
       "category": "Materials"
-    },
-    {
-      "description": "Item 2 description",
-      "quantity": 2,
-      "unitPrice": 50.00,
-      "amount": 100.00,
-      "category": "Equipment"
     }
   ],
   "confidence": 0.85,
@@ -99,9 +100,9 @@ RESPONSE FORMAT - Return a JSON object:
 
 CRITICAL RULES:
 - Extract ACTUAL values from the image - never invent amounts
+- For handwritten receipts, set lower confidence (0.4-0.7) if text is unclear
 - If only a single item/total is visible, return one item with that amount
 - If items are unclear but total is visible, create one item with total amount
-- Lower confidence score if data is partially readable
 - Always return valid JSON only, no markdown or explanation`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -119,7 +120,7 @@ CRITICAL RULES:
             content: [
               {
                 type: "text",
-                text: "Extract expense information from this receipt/invoice image. Return only valid JSON."
+                text: "Extract expense information from this receipt/invoice. This may be a scanned image, photo, PDF, or handwritten document. Carefully analyze ALL text including any handwritten portions. Return only valid JSON with all line items found."
               },
               {
                 type: "image_url",

@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Camera, FileText, Sparkles, FileSpreadsheet } from 'lucide-react';
-import { ReceiptScanner } from './ReceiptScanner';
+import { MultiImageScanner } from './MultiImageScanner';
 import { ReceiptReviewDialog } from './ReceiptReviewDialog';
 import { CSVImporter } from './CSVImporter';
 import { CSVReviewDialog } from './CSVReviewDialog';
+import { ClipboardPasteImporter } from './ClipboardPasteImporter';
 import { InlineAddSelect } from './InlineAddSelect';
 import { RecentPurchasesList } from './RecentPurchasesList';
 import { toast } from 'sonner';
@@ -257,8 +258,9 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          <ReceiptScanner onScanComplete={handleScanComplete} />
+          <MultiImageScanner onScanComplete={handleScanComplete} />
           <CSVImporter onImportComplete={handleCSVImportComplete} />
+          <ClipboardPasteImporter onImportComplete={handleCSVImportComplete} />
         </div>
       </motion.div>
 

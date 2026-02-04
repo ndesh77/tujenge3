@@ -3,6 +3,35 @@ import { OCRResult } from '@/types/expense';
 const SCAN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scan-receipt`;
 
 /**
+ * Scan multiple image receipts using AI OCR (consolidated extraction)
+ */
+export async function scanMultipleReceipts(files: File[]): Promise<OCRResult> {
+  // Convert all files to base64
+  const images = await Promise.all(
+    files.map(async (file) => ({
+      base64: await fileToBase64(file),
+      mimeType: file.type || 'image/jpeg',
+    }))
+  );
+  
+  const response = await fetch(SCAN_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+    },
+    body: JSON.stringify({ images }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(error.error || `Scan failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+/**
  * Scan an image receipt using AI OCR
  */
 export async function scanReceipt(file: File): Promise<OCRResult> {

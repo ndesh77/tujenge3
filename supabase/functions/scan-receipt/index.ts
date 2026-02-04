@@ -6,13 +6,33 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Category keywords for auto-detection
+const CATEGORY_KEYWORDS: Record<string, string[]> = {
+  Materials: ["cement", "sand", "gravel", "aggregate", "concrete", "brick", "block", "tile", "lumber", "wood", "plywood", "drywall", "steel", "rebar", "pipe", "wire", "cable", "insulation", "roofing", "shingle", "paint", "adhesive", "sealant", "mortar"],
+  Labor: ["labor", "wage", "salary", "worker", "contractor", "manpower", "installation", "service charge", "workmanship"],
+  Equipment: ["tool", "drill", "saw", "hammer", "machine", "generator", "mixer", "scaffolding", "ladder", "wheelbarrow", "compressor", "pump", "crane", "excavator", "rental"],
+  Transport: ["delivery", "transport", "freight", "shipping", "fuel", "petrol", "diesel", "truck", "lorry", "haulage"],
+  Services: ["inspection", "permit", "license", "survey", "architect", "engineer", "consultant", "design", "testing"],
+  Utilities: ["electricity", "water", "gas", "bill", "meter", "connection"],
+};
+
+function detectCategory(description: string): string {
+  const lowerDesc = description.toLowerCase();
+  for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+    if (keywords.some(kw => lowerDesc.includes(kw))) {
+      return category;
+    }
+  }
+  return "Other";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Verify authentication using getUser (more reliable than getClaims)
+    // Verify authentication
     const authHeader = req.headers.get("authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -39,10 +59,26 @@ serve(async (req) => {
 
     console.log("Authenticated user:", user.id);
 
-    const { imageBase64, mimeType } = await req.json();
+    const body = await req.json();
+    const { images, imageBase64, mimeType } = body;
     
-    if (!imageBase64) {
-      throw new Error("No image provided");
+    // Support both single image (legacy) and multiple images
+    const imageList: Array<{ base64: string; mimeType: string }> = [];
+    
+    if (images && Array.isArray(images)) {
+      // Multi-image mode
+      for (const img of images) {
+        if (img.base64) {
+          imageList.push({ base64: img.base64, mimeType: img.mimeType || 'image/jpeg' });
+        }
+      }
+    } else if (imageBase64) {
+      // Legacy single image mode
+      imageList.push({ base64: imageBase64, mimeType: mimeType || 'image/jpeg' });
+    }
+    
+    if (imageList.length === 0) {
+      throw new Error("No images provided");
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -50,89 +86,70 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    // Enhanced system prompt for maximum extraction accuracy
-    const systemPrompt = `You are an elite receipt/invoice OCR specialist with expertise in construction, building materials, and retail receipts. Your mission is to achieve 99%+ accuracy extracting ALL data including handwritten text.
+    // Enhanced system prompt optimized for speed + accuracy
+    const systemPrompt = `You are an expert receipt/invoice OCR specialist for construction and retail. Extract ALL data with maximum accuracy.
 
-## CRITICAL EXTRACTION PROTOCOL
+## EXTRACTION RULES
 
-### 1. SUPPLIER IDENTIFICATION (Priority: High)
-- **Primary sources**: Header, logo text, letterhead, footer, stamp
-- **For handwritten**: Look for business name, rubber stamps, or written company names
-- **Fallback**: Store address, phone number, or any business identifier
-- Output: Full business name, normalized (e.g., "Home Depot" not "THE HOME DEPOT #1234")
+### SUPPLIER: Look at header/logo/stamp/footer. Return normalized name (e.g., "Home Depot" not "THE HOME DEPOT #1234")
 
-### 2. DATE EXTRACTION (Priority: Critical)
-- **Formats to recognize**: MM/DD/YYYY, DD/MM/YYYY, YYYY-MM-DD, written months (Jan, January), DD-Mon-YY
-- **For handwritten**: Interpret carefully - 1 vs 7, 4 vs 9, slashes vs dashes
-- **Locations**: Header, footer, timestamp areas, near "Date:", "Invoice Date:", "Transaction Date:"
-- Output: YYYY-MM-DD format always
+### DATE: Find date in any format, return as YYYY-MM-DD. Check near "Date:", "Invoice Date:", timestamps.
 
-### 3. LINE ITEM EXTRACTION (Priority: Critical - EXTRACT EVERY ITEM)
-For EACH line item capture:
-- **Description**: Full product name, SKU/item code if shown
-- **Quantity**: Default to 1 if not shown, look for "x", "qty", "@"
-- **Unit Price**: May need calculation: total ÷ quantity
-- **Total Amount**: Line total for that item
-- **Category**: Materials | Labor | Equipment | Transport | Services | Utilities | Other
+### LINE ITEMS - CRITICAL: Extract EVERY item visible
+For each item:
+- description: Full product name (max 100 chars)
+- quantity: Number (default 1 if unclear)
+- unitPrice: Per-unit cost (calculate from total ÷ quantity if needed)
+- amount: Line total
+- category: One of [Materials, Labor, Equipment, Transport, Services, Utilities, Other]
 
-**Construction-specific recognition**:
-- Lumber: 2x4, 4x4, plywood, OSB, MDF, dimensional lumber
-- Fasteners: screws, nails, bolts, anchors, brackets
-- Concrete: bags, rebar, mesh, forms, mix
-- Electrical: wire, boxes, switches, outlets, breakers
-- Plumbing: pipes, fittings, valves, fixtures
-- Hardware: hinges, handles, locks, paint, adhesive
+### HANDWRITTEN TEXT TIPS
+- 0/O/D: currency context = number
+- 1/7/l: look for serifs
+- 4/9: check top closure
+- Common abbrevs: PC=piece, EA=each, LF=linear foot, SF=sq ft, BG=bag
 
-### 4. HANDWRITTEN TEXT MASTERY
-**Number disambiguation**:
-- 0 vs O vs D: Use context (currency = number, description = letter)
-- 1 vs 7 vs l: Look for serifs, crossbars, context
-- 4 vs 9: Check closure of the top
-- 5 vs S vs 6: Check for curves and closures
-- 2 vs Z: Check for curves
+### CATEGORY AUTO-DETECTION
+- Materials: cement, sand, lumber, plywood, steel, rebar, pipe, wire, paint, tiles, bricks
+- Equipment: tools, machines, generators, scaffolding, rental
+- Transport: delivery, freight, fuel
+- Labor: wages, contractor fees, installation
+- Services: permits, inspection, consulting
+- Utilities: electricity, water, gas bills
 
-**Amount patterns**:
-- Look for $ or currency symbols
-- Decimal alignment suggests amounts
-- Column totals help verify individual items
-- Underlined numbers often = subtotals/totals
-
-**Word interpretation**:
-- Use construction vocabulary context
-- Common abbreviations: PC (piece), EA (each), LF (linear foot), SF (sq ft), BG (bag)
-- Partially legible words: match against common building materials
-
-### 5. VERIFICATION
-- Sum of line items should ≈ receipt total (within 5%)
-- If mismatch, re-examine for missed items or misread amounts
-- Tax lines should be extracted but categorized as "Other"
-
-## OUTPUT FORMAT (JSON only, no markdown)
+## OUTPUT (JSON only - no markdown)
 {
   "supplier": "Business name",
   "date": "YYYY-MM-DD",
   "totalAmount": 0.00,
-  "items": [
-    {
-      "description": "Full item description (max 100 chars)",
-      "quantity": 1,
-      "unitPrice": 0.00,
-      "amount": 0.00,
-      "category": "Materials"
-    }
-  ],
+  "items": [{"description": "...", "quantity": 1, "unitPrice": 0.00, "amount": 0.00, "category": "Materials"}],
   "confidence": 0.85,
-  "rawText": "Key identifiers: invoice#, address snippets (max 200 chars)"
+  "rawText": "Key identifiers (max 200 chars)"
 }
 
-## RULES
-1. Extract REAL values only - never fabricate data
-2. For unclear handwriting: set confidence 0.4-0.7, make best interpretation
-3. If only total visible without items: create single item with full amount
-4. Interpret abbreviations using construction context
-5. Include tax/fees as separate items if listed
-6. Return ONLY valid JSON - no explanations, no markdown blocks`;
+Return ONLY valid JSON. Extract real values only.`;
 
+    // Build message content with all images
+    const userContent: Array<{ type: string; text?: string; image_url?: { url: string } }> = [
+      {
+        type: "text",
+        text: imageList.length > 1 
+          ? `Analyze these ${imageList.length} receipt/invoice images together. They may be pages of the same document or related receipts. Extract ALL line items from ALL images into a single consolidated response. Return only valid JSON.`
+          : "Analyze this receipt/invoice image with maximum precision. Extract EVERY line item. Return only valid JSON."
+      }
+    ];
+    
+    // Add all images
+    for (const img of imageList) {
+      userContent.push({
+        type: "image_url",
+        image_url: {
+          url: `data:${img.mimeType};base64,${img.base64}`
+        }
+      });
+    }
+
+    // Use faster model for speed while maintaining quality
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -143,24 +160,10 @@ For EACH line item capture:
         model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: "Analyze this receipt/invoice image with maximum precision. Extract EVERY line item, including handwritten entries. This document may be: printed receipt, handwritten invoice, PDF scan, or photo. Apply OCR with construction industry expertise. Return only valid JSON."
-              },
-              {
-                type: "image_url",
-                image_url: {
-                  url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}`
-                }
-              }
-            ]
-          }
+          { role: "user", content: userContent }
         ],
         max_tokens: 4096,
-        temperature: 0.1, // Low temperature for more deterministic extraction
+        temperature: 0.1,
       }),
     });
 
@@ -185,18 +188,15 @@ For EACH line item capture:
     const aiResponse = await response.json();
     const content = aiResponse.choices?.[0]?.message?.content || "";
     
-    console.log("AI raw response length:", content.length);
+    console.log("AI response length:", content.length);
     
     // Robust JSON extraction
     let jsonStr = content.trim();
-    
-    // Remove markdown code blocks if present
     const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (jsonMatch) {
       jsonStr = jsonMatch[1].trim();
     }
     
-    // Remove any leading/trailing non-JSON characters
     const jsonStart = jsonStr.indexOf('{');
     const jsonEnd = jsonStr.lastIndexOf('}');
     if (jsonStart !== -1 && jsonEnd !== -1) {
@@ -211,45 +211,50 @@ For EACH line item capture:
       throw new Error("Failed to parse AI response. Please try again.");
     }
     
-    // Valid categories
     const validCategories = ["Materials", "Labor", "Equipment", "Transport", "Services", "Utilities", "Other"];
     
-    // Process items array with thorough validation
+    // Process items with enhanced category detection
     const items = (extractedData.items || []).map((item: any, index: number) => {
       const quantity = Math.max(0.01, Number(item.quantity) || 1);
       const unitPrice = Math.max(0, Number(item.unitPrice) || Number(item.amount) / quantity || 0);
       const amount = Number(item.amount) || quantity * unitPrice;
+      const description = String(item.description || "Unknown item").slice(0, 100).trim();
+      
+      // Enhanced category detection: use AI category if valid, else auto-detect from description
+      let category = item.category;
+      if (!validCategories.includes(category)) {
+        category = detectCategory(description);
+      }
       
       return {
         id: `item-${Date.now()}-${index}`,
-        description: String(item.description || "Unknown item").slice(0, 100).trim(),
+        description,
         quantity: Math.round(quantity * 100) / 100,
         unitPrice: Math.round(unitPrice * 100) / 100,
         amount: Math.round(amount * 100) / 100,
-        category: validCategories.includes(item.category) ? item.category : "Other",
+        category,
       };
     });
     
-    // If no items extracted but we have legacy format or total, convert it
+    // Fallback for no items
     if (items.length === 0) {
       const totalAmount = Number(extractedData.totalAmount) || Number(extractedData.amount) || 0;
       if (totalAmount > 0 || extractedData.description) {
+        const desc = String(extractedData.description || "Receipt total").slice(0, 100);
         items.push({
           id: `item-${Date.now()}-0`,
-          description: String(extractedData.description || "Receipt total").slice(0, 100),
+          description: desc,
           quantity: 1,
           unitPrice: totalAmount,
           amount: totalAmount,
-          category: validCategories.includes(extractedData.category) ? extractedData.category : "Other",
+          category: detectCategory(desc),
         });
       }
     }
     
-    // Calculate total from items if not provided
     const itemsTotal = items.reduce((sum: number, item: any) => sum + item.amount, 0);
     const declaredTotal = Number(extractedData.totalAmount) || 0;
     
-    // Validate and normalize the response
     const result = {
       success: true,
       data: {
@@ -259,10 +264,11 @@ For EACH line item capture:
         items,
         confidence: Math.min(1, Math.max(0, Number(extractedData.confidence) || 0.5)),
         rawText: String(extractedData.rawText || "").slice(0, 200),
+        imageCount: imageList.length,
       }
     };
 
-    console.log(`Extracted ${items.length} items, total: ${result.data.totalAmount}, confidence: ${result.data.confidence}`);
+    console.log(`Extracted ${items.length} items from ${imageList.length} image(s), total: ${result.data.totalAmount}`);
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

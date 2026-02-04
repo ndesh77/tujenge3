@@ -181,7 +181,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      check_shared_access: {
+        Args: {
+          p_owner_id: string
+          p_role: Database["public"]["Enums"]["access_role"]
+        }
+        Returns: boolean
+      }
+      has_shared_access_to: { Args: { p_owner_id: string }; Returns: boolean }
     }
     Enums: {
       access_role: "viewer" | "commenter" | "editor"

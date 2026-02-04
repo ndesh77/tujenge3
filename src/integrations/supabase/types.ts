@@ -188,6 +188,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      get_current_user_email: { Args: never; Returns: string }
       has_shared_access_to: { Args: { p_owner_id: string }; Returns: boolean }
     }
     Enums: {

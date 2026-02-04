@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/Header';
 import { BottomTabBar, TabType } from '@/components/layout/BottomTabBar';
 import { DashboardTab } from '@/components/expenses/DashboardTab';
 import { AddExpenseTab } from '@/components/expenses/AddExpenseTab';
+import { QuickAddTab } from '@/components/expenses/QuickAddTab';
 import { SettingsTab } from '@/components/settings/SettingsTab';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useAuth } from '@/contexts/AuthContext';
@@ -44,6 +45,9 @@ const Index = () => {
         )}
         {activeTab === 'add' && (
           <AddExpenseTab onAdd={addExpense} expenses={expenses} />
+        )}
+        {activeTab === 'quick' && (
+          <QuickAddTab onAdd={addExpense} />
         )}
         {activeTab === 'settings' && (
           <SettingsTab />

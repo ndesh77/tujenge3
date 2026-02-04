@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { LayoutDashboard, PlusCircle, Settings } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, Settings, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type TabType = 'dashboard' | 'add' | 'settings';
+export type TabType = 'dashboard' | 'add' | 'quick' | 'settings';
 
 interface BottomTabBarProps {
   activeTab: TabType;
@@ -12,6 +12,7 @@ interface BottomTabBarProps {
 export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
   const tabs = [
     { id: 'add' as TabType, label: 'Record', icon: PlusCircle },
+    { id: 'quick' as TabType, label: 'Quick', icon: Zap },
     { id: 'dashboard' as TabType, label: 'Dashboard', icon: LayoutDashboard },
     { id: 'settings' as TabType, label: 'Settings', icon: Settings },
   ];

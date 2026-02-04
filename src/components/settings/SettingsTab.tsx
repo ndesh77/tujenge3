@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { ShareAccessCard } from './ShareAccessCard';
 import { ThemeSelector } from './ThemeSelector';
+import { EmailReportCard } from './EmailReportCard';
 import { toast } from 'sonner';
 
 const APP_NAME_KEY = 'house_project_app_name';
@@ -82,6 +83,9 @@ export function SettingsTab() {
 
         {/* Theme Selector */}
         <ThemeSelector />
+
+        {/* Email Reports */}
+        <EmailReportCard userEmail={user?.email || ''} />
 
         {/* Share Access */}
         <ShareAccessCard />

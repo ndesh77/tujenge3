@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   CheckCircle2, 
@@ -8,7 +8,9 @@ import {
   Building2, 
   Loader2,
   Sparkles,
-  AlertTriangle
+  AlertTriangle,
+  RefreshCw,
+  Camera
 } from 'lucide-react';
 import { ExtractedLineItem, OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
@@ -46,6 +48,7 @@ interface ReceiptReviewDialogProps {
     phase: string;
     receiptUrl?: string;
   }>) => Promise<void>;
+  onRescan?: () => void;
 }
 
 export function ReceiptReviewDialog({
@@ -58,6 +61,7 @@ export function ReceiptReviewDialog({
   phases,
   defaultPhase,
   onSubmit,
+  onRescan,
 }: ReceiptReviewDialogProps) {
   const [items, setItems] = useState<ExtractedLineItem[]>(scanResult?.items || []);
   const [supplier, setSupplier] = useState(scanResult?.supplier || '');
@@ -165,17 +169,28 @@ export function ReceiptReviewDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Preview Image */}
             {previewUrl && (
-              <div className="relative rounded-lg overflow-hidden border border-border h-32 sm:h-40">
+              <div className="relative rounded-lg overflow-hidden border border-border h-32 sm:h-40 group">
                 <img
                   src={previewUrl}
                   alt="Receipt"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
-                <div className="absolute bottom-2 left-2 right-2">
+                <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
                   <span className="text-xs text-muted-foreground bg-background/60 px-2 py-1 rounded">
                     Scanned Receipt
                   </span>
+                  {onRescan && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={onRescan}
+                      className="h-7 gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Rescan
+                    </Button>
+                  )}
                 </div>
               </div>
             )}

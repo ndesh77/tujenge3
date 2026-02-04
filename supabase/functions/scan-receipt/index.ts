@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    // Verify authentication
+    // Verify authentication using getUser (more reliable than getClaims)
     const authHeader = req.headers.get("authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -27,10 +27,9 @@ serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: authError } = await supabaseClient.auth.getClaims(token);
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
     
-    if (authError || !claimsData?.claims) {
+    if (authError || !user) {
       console.error("Auth error:", authError);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -38,8 +37,7 @@ serve(async (req) => {
       });
     }
 
-    const userId = claimsData.claims.sub;
-    console.log("Authenticated user:", userId);
+    console.log("Authenticated user:", user.id);
 
     const { imageBase64, mimeType } = await req.json();
     
@@ -52,58 +50,88 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-const systemPrompt = `You are an expert receipt/invoice OCR system specialized in construction and building materials. Extract ALL line items with extremely high accuracy, including handwritten receipts.
+    // Enhanced system prompt for maximum extraction accuracy
+    const systemPrompt = `You are an elite receipt/invoice OCR specialist with expertise in construction, building materials, and retail receipts. Your mission is to achieve 99%+ accuracy extracting ALL data including handwritten text.
 
-CRITICAL EXTRACTION RULES:
+## CRITICAL EXTRACTION PROTOCOL
 
-1. SUPPLIER: Look at the TOP of the receipt for company name, logo text, letterhead, or store name. For handwritten receipts, look for any business name or stamp.
+### 1. SUPPLIER IDENTIFICATION (Priority: High)
+- **Primary sources**: Header, logo text, letterhead, footer, stamp
+- **For handwritten**: Look for business name, rubber stamps, or written company names
+- **Fallback**: Store address, phone number, or any business identifier
+- Output: Full business name, normalized (e.g., "Home Depot" not "THE HOME DEPOT #1234")
 
-2. DATE: Find "Date", "Invoice Date", "Purchase Date" - convert to YYYY-MM-DD format. For handwritten dates, interpret various formats (DD/MM/YY, MM-DD-YYYY, written months). Use today's date if not found.
+### 2. DATE EXTRACTION (Priority: Critical)
+- **Formats to recognize**: MM/DD/YYYY, DD/MM/YYYY, YYYY-MM-DD, written months (Jan, January), DD-Mon-YY
+- **For handwritten**: Interpret carefully - 1 vs 7, 4 vs 9, slashes vs dashes
+- **Locations**: Header, footer, timestamp areas, near "Date:", "Invoice Date:", "Transaction Date:"
+- Output: YYYY-MM-DD format always
 
-3. LINE ITEMS - THIS IS CRITICAL:
-   - Extract EVERY individual item/product listed on the receipt
-   - For handwritten receipts, carefully decipher each line even if partially unclear
-   - Each item should have: description, quantity, unit price, and total amount
-   - Look for itemized lists, product codes, SKUs, or individual line entries
-   - If quantities aren't shown, use 1
-   - Calculate unit price from total if not explicit (total / quantity)
-   - For unclear handwriting, make best interpretation and note lower confidence
+### 3. LINE ITEM EXTRACTION (Priority: Critical - EXTRACT EVERY ITEM)
+For EACH line item capture:
+- **Description**: Full product name, SKU/item code if shown
+- **Quantity**: Default to 1 if not shown, look for "x", "qty", "@"
+- **Unit Price**: May need calculation: total ÷ quantity
+- **Total Amount**: Line total for that item
+- **Category**: Materials | Labor | Equipment | Transport | Services | Utilities | Other
 
-4. HANDWRITTEN TEXT HANDLING:
-   - Carefully interpret handwritten numbers and text
-   - Common confusions: 1/7, 4/9, 5/6, 0/O - use context to determine
-   - Look for currency symbols or patterns to identify amounts
-   - Interpret abbreviated words based on construction context
+**Construction-specific recognition**:
+- Lumber: 2x4, 4x4, plywood, OSB, MDF, dimensional lumber
+- Fasteners: screws, nails, bolts, anchors, brackets
+- Concrete: bags, rebar, mesh, forms, mix
+- Electrical: wire, boxes, switches, outlets, breakers
+- Plumbing: pipes, fittings, valves, fixtures
+- Hardware: hinges, handles, locks, paint, adhesive
 
-5. CATEGORIES: For EACH item, assign the BEST category from:
-   Materials, Labor, Equipment, Transport, Services, Utilities, Other
+### 4. HANDWRITTEN TEXT MASTERY
+**Number disambiguation**:
+- 0 vs O vs D: Use context (currency = number, description = letter)
+- 1 vs 7 vs l: Look for serifs, crossbars, context
+- 4 vs 9: Check closure of the top
+- 5 vs S vs 6: Check for curves and closures
+- 2 vs Z: Check for curves
 
-6. TOTAL: Sum of all items should match receipt total (use as verification)
+**Amount patterns**:
+- Look for $ or currency symbols
+- Decimal alignment suggests amounts
+- Column totals help verify individual items
+- Underlined numbers often = subtotals/totals
 
-RESPONSE FORMAT - Return a JSON object:
+**Word interpretation**:
+- Use construction vocabulary context
+- Common abbreviations: PC (piece), EA (each), LF (linear foot), SF (sq ft), BG (bag)
+- Partially legible words: match against common building materials
+
+### 5. VERIFICATION
+- Sum of line items should ≈ receipt total (within 5%)
+- If mismatch, re-examine for missed items or misread amounts
+- Tax lines should be extracted but categorized as "Other"
+
+## OUTPUT FORMAT (JSON only, no markdown)
 {
-  "supplier": "Company/store name from receipt header",
-  "date": "YYYY-MM-DD format",
-  "totalAmount": Total receipt amount as number,
+  "supplier": "Business name",
+  "date": "YYYY-MM-DD",
+  "totalAmount": 0.00,
   "items": [
     {
-      "description": "Item 1 description (max 100 chars)",
+      "description": "Full item description (max 100 chars)",
       "quantity": 1,
-      "unitPrice": 100.00,
-      "amount": 100.00,
+      "unitPrice": 0.00,
+      "amount": 0.00,
       "category": "Materials"
     }
   ],
   "confidence": 0.85,
-  "rawText": "Key text: invoice #, location, etc (max 200 chars)"
+  "rawText": "Key identifiers: invoice#, address snippets (max 200 chars)"
 }
 
-CRITICAL RULES:
-- Extract ACTUAL values from the image - never invent amounts
-- For handwritten receipts, set lower confidence (0.4-0.7) if text is unclear
-- If only a single item/total is visible, return one item with that amount
-- If items are unclear but total is visible, create one item with total amount
-- Always return valid JSON only, no markdown or explanation`;
+## RULES
+1. Extract REAL values only - never fabricate data
+2. For unclear handwriting: set confidence 0.4-0.7, make best interpretation
+3. If only total visible without items: create single item with full amount
+4. Interpret abbreviations using construction context
+5. Include tax/fees as separate items if listed
+6. Return ONLY valid JSON - no explanations, no markdown blocks`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -120,7 +148,7 @@ CRITICAL RULES:
             content: [
               {
                 type: "text",
-                text: "Extract expense information from this receipt/invoice. This may be a scanned image, photo, PDF, or handwritten document. Carefully analyze ALL text including any handwritten portions. Return only valid JSON with all line items found."
+                text: "Analyze this receipt/invoice image with maximum precision. Extract EVERY line item, including handwritten entries. This document may be: printed receipt, handwritten invoice, PDF scan, or photo. Apply OCR with construction industry expertise. Return only valid JSON."
               },
               {
                 type: "image_url",
@@ -131,76 +159,110 @@ CRITICAL RULES:
             ]
           }
         ],
+        max_tokens: 4096,
+        temperature: 0.1, // Low temperature for more deterministic extraction
       }),
     });
 
     if (!response.ok) {
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again later." }), {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits." }), {
+        return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits to continue." }), {
           status: 402,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const errorText = await response.text();
       console.error("AI gateway error:", response.status, errorText);
-      throw new Error(`AI gateway error: ${response.status}`);
+      throw new Error(`AI processing error: ${response.status}`);
     }
 
     const aiResponse = await response.json();
     const content = aiResponse.choices?.[0]?.message?.content || "";
     
-    // Extract JSON from response (handle markdown code blocks)
-    let jsonStr = content;
+    console.log("AI raw response length:", content.length);
+    
+    // Robust JSON extraction
+    let jsonStr = content.trim();
+    
+    // Remove markdown code blocks if present
     const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (jsonMatch) {
-      jsonStr = jsonMatch[1];
+      jsonStr = jsonMatch[1].trim();
     }
     
-    const extractedData = JSON.parse(jsonStr.trim());
+    // Remove any leading/trailing non-JSON characters
+    const jsonStart = jsonStr.indexOf('{');
+    const jsonEnd = jsonStr.lastIndexOf('}');
+    if (jsonStart !== -1 && jsonEnd !== -1) {
+      jsonStr = jsonStr.substring(jsonStart, jsonEnd + 1);
+    }
+    
+    let extractedData;
+    try {
+      extractedData = JSON.parse(jsonStr);
+    } catch (parseError) {
+      console.error("JSON parse error:", parseError, "Raw:", jsonStr.substring(0, 500));
+      throw new Error("Failed to parse AI response. Please try again.");
+    }
     
     // Valid categories
     const validCategories = ["Materials", "Labor", "Equipment", "Transport", "Services", "Utilities", "Other"];
     
-    // Process items array
-    const items = (extractedData.items || []).map((item: any, index: number) => ({
-      id: `item-${Date.now()}-${index}`,
-      description: String(item.description || "Unknown item").slice(0, 100),
-      quantity: Number(item.quantity) || 1,
-      unitPrice: Number(item.unitPrice) || Number(item.amount) || 0,
-      amount: Number(item.amount) || (Number(item.quantity) || 1) * (Number(item.unitPrice) || 0),
-      category: validCategories.includes(item.category) ? item.category : "Other",
-    }));
+    // Process items array with thorough validation
+    const items = (extractedData.items || []).map((item: any, index: number) => {
+      const quantity = Math.max(0.01, Number(item.quantity) || 1);
+      const unitPrice = Math.max(0, Number(item.unitPrice) || Number(item.amount) / quantity || 0);
+      const amount = Number(item.amount) || quantity * unitPrice;
+      
+      return {
+        id: `item-${Date.now()}-${index}`,
+        description: String(item.description || "Unknown item").slice(0, 100).trim(),
+        quantity: Math.round(quantity * 100) / 100,
+        unitPrice: Math.round(unitPrice * 100) / 100,
+        amount: Math.round(amount * 100) / 100,
+        category: validCategories.includes(item.category) ? item.category : "Other",
+      };
+    });
     
-    // If no items extracted but we have legacy format, convert it
-    if (items.length === 0 && (extractedData.description || extractedData.amount)) {
-      items.push({
-        id: `item-${Date.now()}-0`,
-        description: String(extractedData.description || "Unknown item").slice(0, 100),
-        quantity: Number(extractedData.quantity) || 1,
-        unitPrice: Number(extractedData.unitPrice) || Number(extractedData.amount) || 0,
-        amount: Number(extractedData.amount) || 0,
-        category: validCategories.includes(extractedData.category) ? extractedData.category : "Other",
-      });
+    // If no items extracted but we have legacy format or total, convert it
+    if (items.length === 0) {
+      const totalAmount = Number(extractedData.totalAmount) || Number(extractedData.amount) || 0;
+      if (totalAmount > 0 || extractedData.description) {
+        items.push({
+          id: `item-${Date.now()}-0`,
+          description: String(extractedData.description || "Receipt total").slice(0, 100),
+          quantity: 1,
+          unitPrice: totalAmount,
+          amount: totalAmount,
+          category: validCategories.includes(extractedData.category) ? extractedData.category : "Other",
+        });
+      }
     }
+    
+    // Calculate total from items if not provided
+    const itemsTotal = items.reduce((sum: number, item: any) => sum + item.amount, 0);
+    const declaredTotal = Number(extractedData.totalAmount) || 0;
     
     // Validate and normalize the response
     const result = {
       success: true,
       data: {
-        supplier: String(extractedData.supplier || "Unknown supplier"),
+        supplier: String(extractedData.supplier || "Unknown supplier").trim(),
         date: extractedData.date || new Date().toISOString().split('T')[0],
-        totalAmount: Number(extractedData.totalAmount) || items.reduce((sum: number, item: any) => sum + item.amount, 0),
+        totalAmount: Math.round((declaredTotal || itemsTotal) * 100) / 100,
         items,
         confidence: Math.min(1, Math.max(0, Number(extractedData.confidence) || 0.5)),
         rawText: String(extractedData.rawText || "").slice(0, 200),
       }
     };
+
+    console.log(`Extracted ${items.length} items, total: ${result.data.totalAmount}, confidence: ${result.data.confidence}`);
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -208,8 +270,12 @@ CRITICAL RULES:
 
   } catch (error: unknown) {
     console.error("Scan receipt error:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return new Response(JSON.stringify({ success: false, error: errorMessage }), {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    return new Response(JSON.stringify({ 
+      success: false, 
+      error: errorMessage,
+      data: null 
+    }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

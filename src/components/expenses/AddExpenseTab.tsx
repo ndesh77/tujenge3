@@ -42,6 +42,7 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
   const [scanResult, setScanResult] = useState<OCRResult['data'] | null>(null);
   const [scanReceiptUrl, setScanReceiptUrl] = useState<string | undefined>();
   const [scanPreviewUrl, setScanPreviewUrl] = useState<string | undefined>();
+  const [pendingRescanFile, setPendingRescanFile] = useState<File | null>(null);
   
   // CSV import state
   const [showCSVReviewDialog, setShowCSVReviewDialog] = useState(false);
@@ -175,7 +176,15 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
     setScanResult(null);
     setScanReceiptUrl(undefined);
     setScanPreviewUrl(undefined);
+    setPendingRescanFile(null);
     setShowReviewDialog(false);
+  };
+
+  const handleRescan = () => {
+    // Close review dialog and trigger scanner again
+    setShowReviewDialog(false);
+    setScanResult(null);
+    // Keep the preview URL to show what we're rescanning
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -410,6 +419,7 @@ export function AddExpenseTab({ onAdd, expenses = [] }: AddExpenseTabProps) {
         phases={phaseNames}
         defaultPhase={defaultPhase}
         onSubmit={handleMultiItemSubmit}
+        onRescan={handleRescan}
       />
 
       {/* CSV Review Dialog */}

@@ -19,9 +19,11 @@ export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 safe-area-pb">
-      {/* Colored background with gradient */}
-      <div className="absolute inset-0 bg-gradient-to-t from-primary/95 to-primary/85 backdrop-blur-lg" />
-      <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-primary/10" />
+      {/* Subtle top shadow for depth */}
+      <div className="absolute inset-x-0 -top-3 h-3 bg-gradient-to-t from-black/10 to-transparent pointer-events-none" />
+      
+      {/* Softer colored background */}
+      <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-primary/65 backdrop-blur-lg border-t border-primary-foreground/10" />
       
       <nav className="relative flex items-center justify-around h-16 max-w-lg mx-auto px-4">
         {tabs.map((tab) => {
@@ -36,23 +38,32 @@ export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
                 'relative flex flex-col items-center justify-center gap-1 px-6 py-2 rounded-xl transition-all duration-200',
                 isActive 
                   ? 'text-primary-foreground' 
-                  : 'text-primary-foreground/60 hover:text-primary-foreground/90'
+                  : 'text-primary-foreground/50 hover:text-primary-foreground/80'
               )}
             >
               {isActive && (
                 <motion.div
                   layoutId="activeTab"
-                  className="absolute inset-0 bg-primary-foreground/20 rounded-xl shadow-lg"
+                  className="absolute inset-0 bg-primary-foreground/15 rounded-xl"
                   transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
                 />
               )}
-              <Icon className={cn(
-                'h-5 w-5 relative z-10 transition-transform',
-                isActive && 'scale-110'
-              )} />
+              <motion.div
+                animate={isActive ? { 
+                  scale: [1, 1.15, 1],
+                } : { scale: 1 }}
+                transition={{ 
+                  duration: 0.4, 
+                  ease: "easeInOut",
+                  times: [0, 0.5, 1]
+                }}
+                className="relative z-10"
+              >
+                <Icon className="h-5 w-5" />
+              </motion.div>
               <span className={cn(
-                'text-xs font-semibold relative z-10',
-                isActive && 'font-bold'
+                'text-xs font-medium relative z-10',
+                isActive && 'font-semibold'
               )}>
                 {tab.label}
               </span>

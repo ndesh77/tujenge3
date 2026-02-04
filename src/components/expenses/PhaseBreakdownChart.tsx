@@ -8,23 +8,23 @@ interface PhaseBreakdownChartProps {
   data: Record<ConstructionPhase, number>;
 }
 
-const phaseColors: Record<ConstructionPhase, string> = {
-  'Preparation': 'hsl(var(--gold))',
-  'Site Clearance': 'hsl(var(--crimson))',
-  'Foundation': 'hsl(var(--gold-light))',
-  'Walling': 'hsl(var(--crimson-light))',
-  'Roofing': 'hsl(var(--gold-dark))',
-  'Finishing': 'hsl(var(--action))',
-  'Interiors': 'hsl(var(--muted-foreground))',
-};
+const CHART_COLORS = [
+  'hsl(220, 85%, 50%)',   // Blue
+  'hsl(270, 70%, 55%)',   // Purple
+  'hsl(210, 90%, 65%)',   // Light Blue
+  'hsl(265, 70%, 65%)',   // Light Purple
+  'hsl(200, 80%, 55%)',   // Cyan
+  'hsl(280, 60%, 50%)',   // Violet
+  'hsl(190, 75%, 50%)',   // Teal
+];
 
 export function PhaseBreakdownChart({ data }: PhaseBreakdownChartProps) {
   const chartData = useMemo(() => {
     return CONSTRUCTION_PHASES
-      .map((phase) => ({
+      .map((phase, index) => ({
         phase,
         amount: data[phase] || 0,
-        fill: phaseColors[phase] || 'hsl(var(--muted-foreground))',
+        fill: CHART_COLORS[index % CHART_COLORS.length],
       }))
       .filter((item) => item.amount > 0);
   }, [data]);
@@ -44,7 +44,7 @@ export function PhaseBreakdownChart({ data }: PhaseBreakdownChartProps) {
         className="card-elevated p-6"
       >
         <div className="flex items-center gap-2 mb-4">
-          <HardHat className="h-5 w-5 text-primary" />
+          <HardHat className="h-5 w-5 text-secondary" />
           <h3 className="text-lg font-semibold text-foreground">Phase Breakdown</h3>
         </div>
         <div className="h-[200px] flex items-center justify-center text-muted-foreground">
@@ -62,7 +62,7 @@ export function PhaseBreakdownChart({ data }: PhaseBreakdownChartProps) {
       className="card-elevated p-6"
     >
       <div className="flex items-center gap-2 mb-4">
-        <HardHat className="h-5 w-5 text-primary" />
+        <HardHat className="h-5 w-5 text-secondary" />
         <h3 className="text-lg font-semibold text-foreground">Phase Breakdown</h3>
       </div>
       

@@ -18,7 +18,7 @@ interface StatCardWithDetailsProps {
     value: string;
     subValue?: string;
   }[];
-  accentColor?: 'gold' | 'blue' | 'green';
+  accentColor?: 'blue' | 'purple' | 'green' | 'orange';
 }
 
 export function StatCardWithDetails({ 
@@ -29,15 +29,16 @@ export function StatCardWithDetails({
   trend, 
   delay = 0,
   details,
-  accentColor = 'gold'
+  accentColor = 'blue'
 }: StatCardWithDetailsProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const hasDetails = details && details.length > 0;
 
   const gradientStyles = {
-    gold: 'var(--gradient-gold-red)',
-    blue: 'linear-gradient(135deg, hsl(var(--action)) 0%, hsl(var(--primary)) 100%)',
-    green: 'linear-gradient(135deg, hsl(142 76% 36%) 0%, hsl(142 76% 26%) 100%)',
+    blue: 'linear-gradient(135deg, hsl(220 85% 50%) 0%, hsl(210 90% 65%) 100%)',
+    purple: 'linear-gradient(135deg, hsl(270 70% 55%) 0%, hsl(265 70% 65%) 100%)',
+    green: 'linear-gradient(135deg, hsl(160 60% 45%) 0%, hsl(160 55% 35%) 100%)',
+    orange: 'linear-gradient(135deg, hsl(38 92% 50%) 0%, hsl(38 85% 40%) 100%)',
   };
 
   return (

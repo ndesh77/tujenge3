@@ -8,22 +8,22 @@ interface CategoryBreakdownChartProps {
   data: Record<ExpenseCategory, number>;
 }
 
-const categoryColors: Record<ExpenseCategory, string> = {
-  Materials: 'hsl(var(--gold))',
-  Labor: 'hsl(var(--crimson))',
-  Equipment: 'hsl(var(--gold-light))',
-  Transport: 'hsl(var(--crimson-light))',
-  Services: 'hsl(var(--gold-dark))',
-  Other: 'hsl(var(--muted-foreground))',
-};
+const CHART_COLORS = [
+  'hsl(220, 85%, 50%)',   // Blue
+  'hsl(270, 70%, 55%)',   // Purple
+  'hsl(210, 90%, 65%)',   // Light Blue
+  'hsl(265, 70%, 65%)',   // Light Purple
+  'hsl(200, 80%, 55%)',   // Cyan
+  'hsl(280, 60%, 50%)',   // Violet
+];
 
 export function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
   const chartData = useMemo(() => {
     return Object.entries(data)
-      .map(([category, amount]) => ({
+      .map(([category, amount], index) => ({
         category,
         amount,
-        fill: categoryColors[category as ExpenseCategory] || 'hsl(var(--muted-foreground))',
+        fill: CHART_COLORS[index % CHART_COLORS.length],
       }))
       .filter((item) => item.amount > 0)
       .sort((a, b) => b.amount - a.amount);

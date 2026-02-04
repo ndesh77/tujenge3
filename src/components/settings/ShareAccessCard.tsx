@@ -243,16 +243,25 @@ export function ShareAccessCard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const pendingInvitations = sharedWithMe.filter(e => e.status === 'pending');
+  const acceptedShares = sharedWithMe.filter(e => e.status === 'accepted');
 
   const handleShare = async () => {
+    if (!email.trim()) return;
     setIsSubmitting(true);
-    const success = await shareAccess(email, role);
+    const success = await shareAccess(email.trim(), role);
     if (success) {
       setEmail('');
       setRole('viewer');
       setShowAddForm(false);
     }
     setIsSubmitting(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && email.trim() && !isSubmitting) {
+      e.preventDefault();
+      handleShare();
+    }
   };
 
   return (
@@ -269,7 +278,9 @@ export function ShareAccessCard() {
           </div>
           <div>
             <h3 className="font-semibold text-foreground">Share Access</h3>
-            <p className="text-sm text-muted-foreground">Invite others to view your expenses</p>
+            <p className="text-sm text-muted-foreground">
+              Invite others to collaborate on your expenses
+            </p>
           </div>
         </div>
         {!showAddForm && (
@@ -284,6 +295,22 @@ export function ShareAccessCard() {
           </Button>
         )}
       </div>
+
+      {/* Summary badges */}
+      {(sharedByMe.length > 0 || acceptedShares.length > 0) && !showAddForm && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {sharedByMe.length > 0 && (
+            <Badge variant="secondary" className="text-xs">
+              {sharedByMe.length} shared by you
+            </Badge>
+          )}
+          {acceptedShares.length > 0 && (
+            <Badge variant="outline" className="text-xs border-success/30 text-success">
+              {acceptedShares.length} shared with you
+            </Badge>
+          )}
+        </div>
+      )}
 
       {/* Pending Invitations for me */}
       {pendingInvitations.length > 0 && (
@@ -316,18 +343,24 @@ export function ShareAccessCard() {
             className="mb-4 p-4 rounded-lg border border-dashed border-primary/30 bg-primary/5 space-y-3"
           >
             <div>
-              <Label htmlFor="email" className="text-sm">Email Address</Label>
+              <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
               <div className="flex items-center gap-2 mt-1.5">
-                <Mail className="h-4 w-4 text-muted-foreground" />
+                <Mail className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={handleKeyDown}
                   placeholder="colleague@example.com"
                   className="flex-1"
+                  autoFocus
+                  autoComplete="email"
                 />
               </div>
+              <p className="text-xs text-muted-foreground mt-1.5">
+                They'll receive an email invitation to access your expenses
+              </p>
             </div>
             
             <div>

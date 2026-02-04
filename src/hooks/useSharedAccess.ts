@@ -16,6 +16,40 @@ export interface SharedAccessEntry {
   updated_at: string;
 }
 
+// Send email notification for sharing
+async function sendShareInviteEmail(
+  recipientEmail: string, 
+  role: AccessRole,
+  ownerName?: string
+): Promise<boolean> {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session?.access_token) {
+      console.warn('No session for email notification');
+      return false;
+    }
+
+    const response = await supabase.functions.invoke('send-share-invite', {
+      body: {
+        recipientEmail,
+        role,
+        ownerName,
+        appUrl: window.location.origin,
+      },
+    });
+
+    if (response.error) {
+      console.error('Email notification error:', response.error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Failed to send email notification:', error);
+    return false;
+  }
+}
+
 export function useSharedAccess() {
   const { user } = useAuth();
   const [sharedByMe, setSharedByMe] = useState<SharedAccessEntry[]>([]);
@@ -78,6 +112,15 @@ export function useSharedAccess() {
       return false;
     }
 
+    // Check for existing share
+    const existing = sharedByMe.find(
+      e => e.shared_with_email.toLowerCase() === email.toLowerCase()
+    );
+    if (existing) {
+      toast.error('Already shared with this email');
+      return false;
+    }
+
     try {
       const { data, error } = await supabase
         .from('shared_access')
@@ -100,7 +143,27 @@ export function useSharedAccess() {
       }
 
       setSharedByMe(prev => [data as SharedAccessEntry, ...prev]);
-      toast.success(`Invited ${email} as ${role}`);
+
+      // Get owner name for email
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('user_id', user.id)
+        .single();
+
+      const ownerName = profile?.full_name || user.email?.split('@')[0];
+
+      // Send email notification (non-blocking)
+      sendShareInviteEmail(email, role, ownerName).then(sent => {
+        if (sent) {
+          toast.success(`Invitation sent to ${email}`);
+        } else {
+          toast.success(`Invited ${email} as ${role}`, {
+            description: 'Email notification could not be sent',
+          });
+        }
+      });
+
       return true;
     } catch (error) {
       console.error('Error sharing access:', error);

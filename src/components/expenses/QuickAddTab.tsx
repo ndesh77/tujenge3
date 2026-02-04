@@ -4,8 +4,7 @@ import { Expense } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Camera, Plus, Upload, Loader2 } from 'lucide-react';
+import { Camera, Plus, Upload, Loader2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
 import { useCustomCategories } from '@/hooks/useCustomCategories';
@@ -14,6 +13,59 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { AddCustomOptionDialog } from './AddCustomOptionDialog';
 import { MaterialsSubcategory } from './MaterialsSubcategory';
+import { cn } from '@/lib/utils';
+
+// Reusable horizontal checkbox selector component
+interface CheckboxSelectorProps {
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+  isLoading?: boolean;
+}
+
+function CheckboxSelector({ options, value, onChange, isLoading }: CheckboxSelectorProps) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-4">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((option) => {
+        const isSelected = value === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onChange(option)}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200",
+              "text-sm font-medium whitespace-nowrap",
+              isSelected
+                ? "border-primary bg-primary/10 text-primary shadow-sm"
+                : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted/50"
+            )}
+          >
+            <div
+              className={cn(
+                "h-4 w-4 rounded border-2 flex items-center justify-center transition-all",
+                isSelected
+                  ? "border-primary bg-primary"
+                  : "border-muted-foreground/40 bg-transparent"
+              )}
+            >
+              {isSelected && <Check className="h-3 w-3 text-primary-foreground" />}
+            </div>
+            <span>{option}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 interface QuickAddTabProps {
   onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<Expense | null>;
@@ -233,31 +285,12 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
             </Button>
           </div>
 
-          {isLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <RadioGroup
-              value={formData.category}
-              onValueChange={(value) =>
-                setFormData({ ...formData, category: value, materialSubcategory: '' })
-              }
-              className="grid grid-cols-2 gap-3"
-            >
-              {categoryNames.map((category) => (
-                <div key={category} className="flex items-center space-x-2">
-                  <RadioGroupItem value={category} id={`cat-${category}`} />
-                  <Label
-                    htmlFor={`cat-${category}`}
-                    className="text-sm font-normal cursor-pointer"
-                  >
-                    {category}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-          )}
+          <CheckboxSelector
+            options={categoryNames}
+            value={formData.category}
+            onChange={(value) => setFormData({ ...formData, category: value, materialSubcategory: '' })}
+            isLoading={isLoading}
+          />
         </motion.div>
 
         {/* Materials Subcategory - Only show when Materials is selected */}
@@ -290,29 +323,12 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
             </Button>
           </div>
 
-          {isLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <RadioGroup
-              value={formData.phase}
-              onValueChange={(value) => setFormData({ ...formData, phase: value })}
-              className="grid grid-cols-2 gap-3"
-            >
-              {phaseNames.map((phase) => (
-                <div key={phase} className="flex items-center space-x-2">
-                  <RadioGroupItem value={phase} id={`phase-${phase}`} />
-                  <Label
-                    htmlFor={`phase-${phase}`}
-                    className="text-sm font-normal cursor-pointer"
-                  >
-                    {phase}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-          )}
+          <CheckboxSelector
+            options={phaseNames}
+            value={formData.phase}
+            onChange={(value) => setFormData({ ...formData, phase: value })}
+            isLoading={isLoading}
+          />
         </motion.div>
 
         {/* Amount */}

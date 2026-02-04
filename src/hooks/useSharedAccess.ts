@@ -122,20 +122,24 @@ export function useSharedAccess() {
     }
 
     try {
+      // Insert with explicit type casting for role enum
       const { data, error } = await supabase
         .from('shared_access')
         .insert({
           owner_id: user.id,
           shared_with_email: email.toLowerCase(),
-          role,
+          role: role as 'viewer' | 'commenter' | 'editor',
           status: 'pending',
         })
         .select()
         .single();
 
       if (error) {
+        console.error('Insert error:', error);
         if (error.code === '23505') {
           toast.error('Already shared with this email');
+        } else if (error.message?.includes('row-level security')) {
+          toast.error('Permission denied. Please try again.');
         } else {
           throw error;
         }

@@ -6,23 +6,26 @@ import {
   FileText,
   Loader2,
   BarChart3,
-  Receipt,
-  Calendar
+  PieChart,
+  Calendar,
+  Table
 } from 'lucide-react';
 import { StatCardWithDetails } from './StatCardWithDetails';
-import { RecentPurchasesList } from './RecentPurchasesList';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
+import { CategoryPieChart } from './CategoryPieChart';
+import { PhasePieChart } from './PhasePieChart';
 import { CategoryBreakdownChart } from './CategoryBreakdownChart';
 import { PhaseBreakdownChart } from './PhaseBreakdownChart';
 import { ExpenseFilters } from './ExpenseFilters';
 import { DateRangePresets } from './DateRangePresets';
 import { ExpenseDataTable } from './ExpenseDataTable';
 import { EditExpenseDialog } from './EditExpenseDialog';
+import { ExportButton } from './ExportButton';
 import { useExpenseFilters } from '@/hooks/useExpenseFilters';
 import { formatCurrency } from '@/data/mockExpenses';
 import { Expense, ExpenseStats } from '@/types/expense';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { format, subDays } from 'date-fns';
+import { format } from 'date-fns';
 
 interface DashboardTabProps {
   expenses: Expense[];
@@ -36,7 +39,7 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
   const { filters, filteredExpenses, filteredStats, updateFilters } = useExpenseFilters(expenses);
   const [activePreset, setActivePreset] = useState<string>('All Time');
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [activeSection, setActiveSection] = useState<'summary' | 'charts'>('summary');
   
   const now = new Date();
   const thisMonthExpenses = filteredExpenses.filter((exp) => {
@@ -45,7 +48,6 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
   });
   const thisMonthTotal = thisMonthExpenses.reduce((sum, exp) => sum + exp.amount, 0);
 
-  // Calculate last month for comparison
   const lastMonthExpenses = expenses.filter((exp) => {
     const expDate = new Date(exp.date);
     const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1);
@@ -57,7 +59,6 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
     ? Math.round(((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100)
     : 0;
 
-  // Top categories for stat card details
   const topCategories = useMemo(() => {
     const entries = Object.entries(filteredStats.categoryBreakdown)
       .filter(([_, amount]) => amount > 0)
@@ -72,7 +73,6 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
     }));
   }, [filteredStats]);
 
-  // Top phases for stat card details
   const topPhases = useMemo(() => {
     const entries = Object.entries(filteredStats.phaseBreakdown)
       .filter(([_, amount]) => amount > 0)
@@ -87,7 +87,6 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
     }));
   }, [filteredStats]);
 
-  // Average expense details
   const expenseAnalytics = useMemo(() => {
     if (filteredExpenses.length === 0) return [];
     
@@ -112,20 +111,23 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
 
   return (
     <div className="pb-24">
-      {/* Header */}
+      {/* Header with Export */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-6"
+        className="mb-6 flex items-start justify-between"
       >
-        <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground mt-1">
-          Track and analyze your project expenses
-          {hasFilters && <span className="text-primary ml-1 font-medium">(Filtered)</span>}
-        </p>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+          <p className="text-muted-foreground mt-1">
+            Track your project expenses
+            {hasFilters && <span className="text-primary ml-1 font-medium">(Filtered)</span>}
+          </p>
+        </div>
+        <ExportButton expenses={filteredExpenses} disabled={loading} />
       </motion.div>
 
-      {/* Stats Grid - Interactive Cards */}
+      {/* Summary Stats - Clickable for details */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCardWithDetails
           title="Total Expenses"
@@ -133,7 +135,7 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
           subtitle={`${filteredStats.totalExpenses} transactions`}
           icon={Wallet}
           delay={0}
-          accentColor="gold"
+          accentColor="blue"
           details={expenseAnalytics}
         />
         <StatCardWithDetails
@@ -142,7 +144,7 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
           subtitle={format(now, 'MMMM yyyy')}
           icon={TrendingUp}
           delay={0.1}
-          accentColor="blue"
+          accentColor="purple"
           trend={monthlyTrend !== 0 ? { value: Math.abs(monthlyTrend), isPositive: monthlyTrend < 0 } : undefined}
           details={[
             { label: 'Transactions', value: `${thisMonthExpenses.length}` },
@@ -161,77 +163,88 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
         />
       </div>
 
-      {/* Date Range Presets */}
-      <DateRangePresets 
-        onSelect={handleDatePresetSelect}
-        activePreset={activePreset}
-      />
-
-      {/* Filters */}
-      <ExpenseFilters filters={filters} onFiltersChange={(f) => {
-        updateFilters(f);
-        setActivePreset('');
-      }} />
-
-      {/* View Mode Tabs */}
-      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'cards' | 'table')} className="mb-6">
-        <TabsList className="grid w-full max-w-[300px] grid-cols-2">
-          <TabsTrigger value="cards" className="flex items-center gap-2">
-            <Receipt className="h-4 w-4" />
-            Cards
+      {/* Section Tabs */}
+      <Tabs value={activeSection} onValueChange={(v) => setActiveSection(v as 'summary' | 'charts')} className="mb-6">
+        <TabsList className="grid w-full max-w-[320px] grid-cols-2">
+          <TabsTrigger value="summary" className="flex items-center gap-2">
+            <Table className="h-4 w-4" />
+            Table View
           </TabsTrigger>
-          <TabsTrigger value="table" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            Table
+          <TabsTrigger value="charts" className="flex items-center gap-2">
+            <PieChart className="h-4 w-4" />
+            Charts
           </TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {/* Expenses View */}
-      <div className="mb-6">
-        {loading ? (
-          <div className="card-elevated p-8 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      {activeSection === 'summary' && (
+        <>
+          {/* Date Range Presets */}
+          <DateRangePresets 
+            onSelect={handleDatePresetSelect}
+            activePreset={activePreset}
+          />
+
+          {/* Filters */}
+          <ExpenseFilters filters={filters} onFiltersChange={(f) => {
+            updateFilters(f);
+            setActivePreset('');
+          }} />
+
+          {/* Expense Table */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            {loading ? (
+              <div className="card-elevated p-8 flex items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <ExpenseDataTable 
+                expenses={filteredExpenses}
+                onRowClick={setSelectedExpense}
+              />
+            )}
+          </motion.div>
+        </>
+      )}
+
+      {activeSection === 'charts' && (
+        <>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="mb-4"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <BarChart3 className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">Analytics & Trends</h2>
+            </div>
+          </motion.div>
+
+          {/* Monthly Trend */}
+          <div className="mb-6">
+            <MonthlyTrendChart expenses={filteredExpenses} />
           </div>
-        ) : viewMode === 'cards' ? (
-          <RecentPurchasesList 
-            expenses={filteredExpenses}
-            title="Expenses"
-            maxItems={8}
-            showActions={true}
-            onUpdateExpense={onUpdateExpense}
-            onDeleteExpense={onDeleteExpense}
-          />
-        ) : (
-          <ExpenseDataTable 
-            expenses={filteredExpenses}
-            onRowClick={setSelectedExpense}
-          />
-        )}
-      </div>
 
-      {/* Charts Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="mb-4"
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <BarChart3 className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">Analytics & Trends</h2>
-        </div>
-      </motion.div>
+          {/* Pie Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <CategoryPieChart data={filteredStats.categoryBreakdown} />
+            <PhasePieChart data={filteredStats.phaseBreakdown} />
+          </div>
 
-      <div className="space-y-6">
-        <MonthlyTrendChart expenses={filteredExpenses} />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <CategoryBreakdownChart data={filteredStats.categoryBreakdown} />
-          <PhaseBreakdownChart data={filteredStats.phaseBreakdown} />
-        </div>
-      </div>
+          {/* Bar Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CategoryBreakdownChart data={filteredStats.categoryBreakdown} />
+            <PhaseBreakdownChart data={filteredStats.phaseBreakdown} />
+          </div>
+        </>
+      )}
 
-      {/* Edit Dialog for Table Row Click */}
+      {/* Edit Dialog */}
       <EditExpenseDialog
         expense={selectedExpense}
         open={!!selectedExpense}

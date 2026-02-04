@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { User, Palette, LogOut, Check } from 'lucide-react';
+import { User, LogOut, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { ShareAccessCard } from './ShareAccessCard';
+import { ThemeSelector } from './ThemeSelector';
 import { toast } from 'sonner';
 
 const APP_NAME_KEY = 'house_project_app_name';
@@ -21,7 +22,6 @@ export function SettingsTab() {
   const handleSaveAppName = () => {
     setIsSaving(true);
     localStorage.setItem(APP_NAME_KEY, appName);
-    // Trigger a custom event to update the header
     window.dispatchEvent(new CustomEvent('appNameChanged', { detail: appName }));
     setTimeout(() => {
       setIsSaving(false);
@@ -80,6 +80,9 @@ export function SettingsTab() {
           </div>
         </motion.div>
 
+        {/* Theme Selector */}
+        <ThemeSelector />
+
         {/* Share Access */}
         <ShareAccessCard />
 
@@ -87,12 +90,12 @@ export function SettingsTab() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
+          transition={{ delay: 0.25 }}
           className="card-elevated p-6"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="h-10 w-10 rounded-xl bg-action/10 flex items-center justify-center">
-              <Palette className="h-5 w-5 text-action" />
+            <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
+              <span className="text-lg">✏️</span>
             </div>
             <div>
               <h3 className="font-semibold text-foreground">Customization</h3>
@@ -130,7 +133,7 @@ export function SettingsTab() {
           className="p-4 rounded-lg bg-muted/50 border border-border"
         >
           <p className="text-sm text-muted-foreground">
-            💡 Tip: You can add new categories and phases directly when recording expenses using the + button next to each dropdown.
+            💡 Tip: Use the Quick Add tab to rapidly record expenses with one tap!
           </p>
         </motion.div>
       </div>

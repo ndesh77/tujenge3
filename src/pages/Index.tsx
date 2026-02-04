@@ -10,10 +10,13 @@ import { useExpenses } from '@/hooks/useExpenses';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
 
+// Developer email for accessing the Add Expense tab
+const DEVELOPER_EMAIL = 'josephndegwandegwa8085@gmail.com';
+
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const { expenses, stats, loading: expensesLoading, addExpense, updateExpense, deleteExpense } = useExpenses();
-  const [activeTab, setActiveTab] = useState<TabType>('add');
+  const [activeTab, setActiveTab] = useState<TabType | 'add'>('dashboard');
 
   // Show loading while checking auth
   if (authLoading) {
@@ -29,6 +32,8 @@ const Index = () => {
     return <Navigate to="/auth" replace />;
   }
 
+  const isDeveloper = user.email === DEVELOPER_EMAIL;
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -43,7 +48,7 @@ const Index = () => {
             onDeleteExpense={deleteExpense}
           />
         )}
-        {activeTab === 'add' && (
+        {activeTab === 'add' && isDeveloper && (
           <AddExpenseTab onAdd={addExpense} expenses={expenses} />
         )}
         {activeTab === 'quick' && (
@@ -54,7 +59,10 @@ const Index = () => {
         )}
       </main>
 
-      <BottomTabBar activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomTabBar 
+        activeTab={activeTab === 'add' ? 'dashboard' : activeTab} 
+        onTabChange={setActiveTab} 
+      />
     </div>
   );
 };

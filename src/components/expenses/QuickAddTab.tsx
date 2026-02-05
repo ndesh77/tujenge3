@@ -9,10 +9,12 @@ import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
 import { useCustomCategories } from '@/hooks/useCustomCategories';
 import { useCustomPhases } from '@/hooks/useCustomPhases';
+import { useCustomSuppliers } from '@/hooks/useCustomSuppliers';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { AddCustomOptionDialog } from './AddCustomOptionDialog';
 import { MaterialsSubcategory } from './MaterialsSubcategory';
+import { SupplierSelector } from './SupplierSelector';
 import { cn } from '@/lib/utils';
 
 // Reusable horizontal checkbox selector component
@@ -89,11 +91,19 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
   const { user } = useAuth();
   const { categoryNames, addCategory, isLoading: categoriesLoading } = useCustomCategories();
   const { phaseNames, addPhase, isLoading: phasesLoading } = useCustomPhases();
+  const { 
+    suppliers, 
+    addSupplier, 
+    updateSupplier, 
+    deleteSupplier, 
+    isLoading: suppliersLoading 
+  } = useCustomSuppliers();
 
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     category: '',
     phase: '',
+    supplier: '',
     materialSubcategory: '',
     amount: '',
     receiptFile: null as File | null,
@@ -104,7 +114,7 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddPhase, setShowAddPhase] = useState(false);
 
-  const isLoading = categoriesLoading || phasesLoading;
+  const isLoading = categoriesLoading || phasesLoading || suppliersLoading;
   const isMaterialsSelected = formData.category === 'Materials';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -184,7 +194,7 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
 
       const result = await onAdd({
         description,
-        supplier: 'Not specified',
+        supplier: formData.supplier || 'Not specified',
         amount,
         quantity: 1,
         unitPrice: amount,
@@ -205,6 +215,7 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
           date: new Date().toISOString().split('T')[0],
           category: '',
           phase: '',
+          supplier: '',
           materialSubcategory: '',
           amount: '',
           receiptFile: null,
@@ -328,6 +339,28 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
             value={formData.phase}
             onChange={(value) => setFormData({ ...formData, phase: value })}
             isLoading={isLoading}
+          />
+        </motion.div>
+
+        {/* Supplier Selection */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.22 }}
+          className="card-elevated p-6"
+        >
+          <Label className="text-sm font-medium mb-4 block">
+            Supplier
+          </Label>
+
+          <SupplierSelector
+            suppliers={suppliers}
+            value={formData.supplier}
+            onChange={(value) => setFormData({ ...formData, supplier: value })}
+            onAdd={addSupplier}
+            onUpdate={updateSupplier}
+            onDelete={deleteSupplier}
+            isLoading={suppliersLoading}
           />
         </motion.div>
 

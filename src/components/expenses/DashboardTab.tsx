@@ -313,47 +313,16 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
         </Button>
       </div>
 
-      {/* Date Range Presets */}
+      {/* Date Range Presets - Moved above stats for quick filtering */}
       <DateRangePresets 
         onSelect={handleDatePresetSelect}
         activePreset={activePreset}
       />
 
-      {/* Filters Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="card-elevated p-4 space-y-4"
-      >
-        <CompactFilters
-          search={search}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          amountMin={amountMin}
-          amountMax={amountMax}
-          onSearchChange={setSearch}
-          onDateFromChange={(v) => { setDateFrom(v); setActivePreset(''); }}
-          onDateToChange={(v) => { setDateTo(v); setActivePreset(''); }}
-          onAmountMinChange={setAmountMin}
-          onAmountMaxChange={setAmountMax}
-          onClearDates={() => { setDateFrom(''); setDateTo(''); setActivePreset('All Time'); }}
-          onClearAmounts={() => { setAmountMin(''); setAmountMax(''); }}
-        />
-        
-        <FilterChips
-          selectedCategories={selectedCategories}
-          selectedPhases={selectedPhases}
-          onCategoryToggle={handleCategoryToggle}
-          onPhaseToggle={handlePhaseToggle}
-          onClearAll={clearAllFilters}
-        />
-      </motion.div>
-
-      {/* Combined View: Table + Charts */}
+      {/* Combined View: Stats → Table → Filters → Charts */}
       {viewMode === 'combined' && (
         <>
-          {/* Data Table */}
+          {/* Data Table First */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -371,7 +340,42 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
             )}
           </motion.div>
 
-          {/* Charts Below Table */}
+          {/* Filters Section Below Table */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 }}
+            className="card-elevated p-4 space-y-4"
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <BarChart3 className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-foreground">Filter & Refine</span>
+            </div>
+            <CompactFilters
+              search={search}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              amountMin={amountMin}
+              amountMax={amountMax}
+              onSearchChange={setSearch}
+              onDateFromChange={(v) => { setDateFrom(v); setActivePreset(''); }}
+              onDateToChange={(v) => { setDateTo(v); setActivePreset(''); }}
+              onAmountMinChange={setAmountMin}
+              onAmountMaxChange={setAmountMax}
+              onClearDates={() => { setDateFrom(''); setDateTo(''); setActivePreset('All Time'); }}
+              onClearAmounts={() => { setAmountMin(''); setAmountMax(''); }}
+            />
+            
+            <FilterChips
+              selectedCategories={selectedCategories}
+              selectedPhases={selectedPhases}
+              onCategoryToggle={handleCategoryToggle}
+              onPhaseToggle={handlePhaseToggle}
+              onClearAll={clearAllFilters}
+            />
+          </motion.div>
+
+          {/* Charts Below Filters */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -379,7 +383,7 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
             className="space-y-6"
           >
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
+              <PieChart className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">Visual Analytics</h2>
             </div>
 

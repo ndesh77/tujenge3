@@ -1,13 +1,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Image, 
-  Video, 
   Receipt, 
   Camera, 
-  FolderOpen,
-  ChevronDown,
-  ChevronRight,
   Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -33,7 +28,7 @@ export function GalleryTab() {
   const receipts = expenses.filter((e) => e.receiptUrl);
 
   const viewTabs = [
-    { id: 'project' as GalleryView, label: 'Project Progress', icon: Camera, count: media.length },
+    { id: 'project' as GalleryView, label: 'Posts', icon: Camera, count: media.length },
     { id: 'receipts' as GalleryView, label: 'Receipts', icon: Receipt, count: receipts.length },
   ];
 
@@ -48,7 +43,7 @@ export function GalleryTab() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Gallery</h1>
           <p className="text-muted-foreground mt-1">
-            View and manage your project media
+            Project updates & documents
           </p>
         </div>
         

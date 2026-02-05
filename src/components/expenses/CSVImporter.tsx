@@ -235,14 +235,14 @@ export function CSVImporter({ onImportComplete }: CSVImporterProps) {
       <DialogTrigger asChild>
         <Button variant="outline" className="gap-2">
           <FileSpreadsheet className="h-4 w-4" />
-          Import CSV
+          Import Table Files
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-primary" />
-            Import Expenses from CSV
+            Import Table Files
           </DialogTitle>
         </DialogHeader>
 

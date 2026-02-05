@@ -54,6 +54,15 @@ const Index = () => {
         {activeTab === 'quick' && (
           <QuickAddTab onAdd={addExpense} />
         )}
+        {activeTab === 'expenses' && (
+          <DashboardTab 
+            expenses={expenses} 
+            stats={stats} 
+            loading={expensesLoading}
+            onUpdateExpense={updateExpense}
+            onDeleteExpense={deleteExpense}
+          />
+        )}
         {activeTab === 'gallery' && (
           <GalleryTab />
         )}

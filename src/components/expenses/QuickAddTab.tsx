@@ -16,59 +16,22 @@ import { useCustomPhases } from '@/hooks/useCustomPhases';
 import { useCustomSuppliers } from '@/hooks/useCustomSuppliers';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { AddCustomOptionDialog } from './AddCustomOptionDialog';
 import { MultiImageScanner } from './MultiImageScanner';
 import { CSVImporter } from './CSVImporter';
 import { ClipboardPasteImporter } from './ClipboardPasteImporter';
 import { ReceiptReviewDialog } from './ReceiptReviewDialog';
 import { CSVReviewDialog } from './CSVReviewDialog';
 import { SupplierSelector } from './SupplierSelector';
+import { ExpenseItemSelector } from './ExpenseItemSelector';
+import { PhaseSelector } from './PhaseSelector';
 import { cn } from '@/lib/utils';
 
-// Horizontal chip selector
-function ChipSelector({ options, value, onChange, isLoading }: {
-  options: string[];
-  value: string;
-  onChange: (value: string) => void;
-  isLoading?: boolean;
-}) {
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-4">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const isSelected = value === option;
-        return (
-          <button
-            key={option}
-            type="button"
-            onClick={() => onChange(option)}
-            className={cn(
-              "flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all duration-200",
-              "text-sm font-medium whitespace-nowrap",
-              isSelected
-                ? "border-primary bg-primary/10 text-primary shadow-sm"
-                : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted/50"
-            )}
-          >
-            <div className={cn(
-              "h-4 w-4 rounded border-2 flex items-center justify-center transition-all",
-              isSelected ? "border-primary bg-primary" : "border-muted-foreground/40 bg-transparent"
-            )}>
-              {isSelected && <Check className="h-3 w-3 text-primary-foreground" />}
-            </div>
-            <span>{option}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+// Map of category names to their parent categories for display
+const CATEGORY_PARENT_MAP: Record<string, string> = {
+  'Cement': 'Materials',
+  'Tank': 'Materials',
+  'Labor': 'Labor',
+};
 
 interface QuickAddTabProps {
   onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<Expense | null>;
@@ -91,11 +54,8 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
     notes: '',
   });
 
-  const [showPhaseSection, setShowPhaseSection] = useState(false);
   const [showNotesSection, setShowNotesSection] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [showAddCategory, setShowAddCategory] = useState(false);
-  const [showAddPhase, setShowAddPhase] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
   // Import state
@@ -107,6 +67,9 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
   const [csvItems, setCsvItems] = useState<ExtractedLineItem[]>([]);
   const [csvSupplier, setCsvSupplier] = useState('');
   const [csvDate, setCsvDate] = useState('');
+
+  // Build category-to-parent mapping from all categories
+  const [categoryParentMap, setCategoryParentMap] = useState<Record<string, string>>(CATEGORY_PARENT_MAP);
 
   const isLoading = categoriesLoading || phasesLoading || suppliersLoading;
   const defaultPhase = phaseNames[0] || 'Preconstruction';
@@ -179,7 +142,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!formData.category) { toast.error('Please select a category'); return; }
+    if (!formData.category) { toast.error('Please select an expense item'); return; }
     if (formData.amount <= 0) { toast.error('Please enter a valid amount'); return; }
 
     setIsUploading(true);
@@ -207,16 +170,12 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
     }
   };
 
-  const handleAddCategory = async (name: string) => {
-    await addCategory(name);
-    setFormData({ ...formData, category: name });
-    setShowAddCategory(false);
-  };
-
-  const handleAddPhase = async (name: string) => {
-    await addPhase(name);
-    setFormData({ ...formData, phase: name });
-    setShowAddPhase(false);
+  const handleAddCategory = async (name: string): Promise<boolean> => {
+    const success = await addCategory(name);
+    if (success) {
+      setFormData(prev => ({ ...prev, category: name }));
+    }
+    return success;
   };
 
   return (
@@ -244,7 +203,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
       </motion.div>
 
       {/* ═══════════════════════════════════════════ */}
-      {/* SECTION 1: Upload Files/Tables */}
+      {/* SECTION 1: Import Table Files */}
       {/* ═══════════════════════════════════════════ */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="card-elevated p-5 mb-4">
         <div className="flex items-center gap-2 mb-3">
@@ -252,7 +211,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             <Upload className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-foreground">Upload Files/Tables</h3>
+            <h3 className="text-base font-bold text-foreground">Import Table Files</h3>
             <p className="text-xs text-muted-foreground">(from PDFs, XLS or CSV)</p>
           </div>
         </div>
@@ -307,19 +266,16 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             />
           </div>
 
-          {/* Expense Item Name (category chips) */}
+          {/* Expense Item (category chips with parent category in brackets) */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-bold text-foreground">Expense Name</Label>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAddCategory(true)} className="text-primary h-7 text-xs">
-                <Plus className="h-3 w-3 mr-1" />Add New
-              </Button>
-            </div>
-            <ChipSelector
-              options={categoryNames}
+            <Label className="text-sm font-bold text-foreground mb-2 block">Expense Item</Label>
+            <ExpenseItemSelector
+              items={categoryNames}
               value={formData.category}
               onChange={(value) => setFormData({ ...formData, category: value })}
+              onAddItem={handleAddCategory}
               isLoading={categoriesLoading}
+              itemCategories={categoryParentMap}
             />
             {formData.category && (
               <Input
@@ -396,34 +352,18 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             </AnimatePresence>
           </div>
 
-          {/* Phase (optional, toggleable) */}
+          {/* Construction Phase */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-bold text-foreground flex items-center gap-1">
-                Construction Phase
-                <span className="text-xs font-normal text-muted-foreground">(optional)</span>
-              </Label>
-              <div className="flex gap-1">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowAddPhase(true)} className="text-primary h-7 text-xs">
-                  <Plus className="h-3 w-3 mr-1" />Add New
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowPhaseSection(!showPhaseSection)} className="h-7">
-                  {showPhaseSection ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                </Button>
-              </div>
-            </div>
-            <AnimatePresence>
-              {showPhaseSection && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                  <ChipSelector
-                    options={phaseNames}
-                    value={formData.phase}
-                    onChange={(value) => setFormData({ ...formData, phase: value })}
-                    isLoading={phasesLoading}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <Label className="text-sm font-bold text-foreground mb-2 block">
+              Construction Phase
+            </Label>
+            <PhaseSelector
+              phases={phaseNames}
+              value={formData.phase}
+              onChange={(value) => setFormData({ ...formData, phase: value })}
+              onAdd={addPhase}
+              isLoading={phasesLoading}
+            />
           </div>
         </form>
       </motion.div>
@@ -449,8 +389,6 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
       </AnimatePresence>
 
       {/* Dialogs */}
-      <AddCustomOptionDialog isOpen={showAddCategory} onClose={() => setShowAddCategory(false)} onAdd={handleAddCategory} title="Add Expense Category" placeholder="Enter expense name (e.g., Sand, Paint)" />
-      <AddCustomOptionDialog isOpen={showAddPhase} onClose={() => setShowAddPhase(false)} onAdd={handleAddPhase} title="Add Construction Phase" placeholder="Enter phase name (e.g., Roofing, Finishing)" />
       <ReceiptReviewDialog
         isOpen={showReviewDialog} onClose={() => setShowReviewDialog(false)}
         scanResult={scanResult} receiptUrl={scanReceiptUrl} previewUrl={scanPreviewUrl}

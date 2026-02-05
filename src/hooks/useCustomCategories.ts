@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 // Default categories that all users start with
 export const DEFAULT_CATEGORIES = [
   'Cement',
+  'Tank',
   'Labor',
 ];
 

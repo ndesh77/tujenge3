@@ -54,7 +54,7 @@ serve(async (req) => {
       supplierTotals[e.supplier] = (supplierTotals[e.supplier] || 0) + e.amount;
     });
 
-    const systemPrompt = `You are a helpful construction cost assistant for "Housebuilder Costs" app. You help users understand their expenses, provide insights, and answer questions about their construction project spending.
+    const systemPrompt = `You are a helpful construction cost assistant for "Housebuilder Costing" app. You help users understand their expenses, provide insights, and answer questions about their construction project spending.
 
 ## User's Expense Summary
 - Total expenses: KES ${totalAmount.toLocaleString()}

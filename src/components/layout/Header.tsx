@@ -18,7 +18,7 @@ export function Header() {
   const { user, signOut } = useAuth();
   
   const [appName, setAppName] = useState(() => 
-    localStorage.getItem(APP_NAME_KEY) || 'My House Project Tool'
+    localStorage.getItem(APP_NAME_KEY) || 'Housebuilder Costs'
   );
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export function Header() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-foreground">{appName}</h1>
-            <p className="text-xs text-muted-foreground -mt-0.5">Construction Tracker</p>
+            <p className="text-xs text-muted-foreground -mt-0.5">Construction Cost Tracker</p>
           </div>
         </div>
 

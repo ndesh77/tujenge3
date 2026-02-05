@@ -6,6 +6,7 @@ import { DashboardTab } from '@/components/expenses/DashboardTab';
 import { AddExpenseTab } from '@/components/expenses/AddExpenseTab';
 import { QuickAddTab } from '@/components/expenses/QuickAddTab';
 import { GalleryTab } from '@/components/gallery/GalleryTab';
+import { ExpenseChat } from '@/components/chat/ExpenseChat';
 import { SettingsTab } from '@/components/settings/SettingsTab';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,7 +20,6 @@ const Index = () => {
   const { expenses, stats, loading: expensesLoading, addExpense, updateExpense, deleteExpense } = useExpenses();
   const [activeTab, setActiveTab] = useState<TabType | 'add'>('quick');
 
-  // Show loading while checking auth
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -28,7 +28,6 @@ const Index = () => {
     );
   }
 
-  // Redirect to auth if not logged in
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
@@ -57,6 +56,9 @@ const Index = () => {
         )}
         {activeTab === 'gallery' && (
           <GalleryTab />
+        )}
+        {activeTab === 'chat' && (
+          <ExpenseChat />
         )}
         {activeTab === 'settings' && (
           <SettingsTab />

@@ -1,12 +1,19 @@
 import { OCRResult } from '@/types/expense';
+import { supabase } from '@/integrations/supabase/client';
 
 const SCAN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scan-receipt`;
+
+async function getAuthToken(): Promise<string> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Please sign in to scan receipts');
+  return session.access_token;
+}
 
 /**
  * Scan multiple image receipts using AI OCR (consolidated extraction)
  */
 export async function scanMultipleReceipts(files: File[]): Promise<OCRResult> {
-  // Convert all files to base64
+  const token = await getAuthToken();
   const images = await Promise.all(
     files.map(async (file) => ({
       base64: await fileToBase64(file),
@@ -18,7 +25,7 @@ export async function scanMultipleReceipts(files: File[]): Promise<OCRResult> {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify({ images }),
   });
@@ -35,14 +42,14 @@ export async function scanMultipleReceipts(files: File[]): Promise<OCRResult> {
  * Scan an image receipt using AI OCR
  */
 export async function scanReceipt(file: File): Promise<OCRResult> {
-  // Convert file to base64
+  const token = await getAuthToken();
   const base64 = await fileToBase64(file);
   
   const response = await fetch(SCAN_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify({
       imageBase64: base64,
@@ -62,14 +69,14 @@ export async function scanReceipt(file: File): Promise<OCRResult> {
  * Scan a PDF document using AI OCR
  */
 export async function scanPDF(file: File): Promise<OCRResult> {
-  // Convert PDF to base64
+  const token = await getAuthToken();
   const base64 = await fileToBase64(file);
   
   const response = await fetch(SCAN_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify({
       imageBase64: base64,
@@ -91,7 +98,6 @@ function fileToBase64(file: File): Promise<string> {
     reader.readAsDataURL(file);
     reader.onload = () => {
       const result = reader.result as string;
-      // Remove the data URL prefix (e.g., "data:image/jpeg;base64,")
       const base64 = result.split(',')[1];
       resolve(base64);
     };

@@ -32,7 +32,7 @@ export function useCustomSuppliers() {
       if (error) throw error;
 
       if (!data || data.length === 0) {
-        // Initialize with default suppliers
+        // Initialize with default suppliers using upsert to avoid duplicates
         const defaultInserts = DEFAULT_SUPPLIERS.map((name) => ({
           user_id: user.id,
           name,
@@ -41,7 +41,7 @@ export function useCustomSuppliers() {
 
         const { data: inserted, error: insertError } = await supabase
           .from('custom_suppliers')
-          .insert(defaultInserts)
+          .upsert(defaultInserts, { onConflict: 'user_id,name', ignoreDuplicates: true })
           .select();
 
         if (insertError) throw insertError;

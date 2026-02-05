@@ -200,6 +200,42 @@ export type Database = {
         }
         Relationships: []
       }
+      project_media: {
+        Row: {
+          captured_at: string | null
+          created_at: string
+          description: string | null
+          file_name: string
+          file_url: string
+          id: string
+          media_type: string
+          phase: string
+          user_id: string
+        }
+        Insert: {
+          captured_at?: string | null
+          created_at?: string
+          description?: string | null
+          file_name: string
+          file_url: string
+          id?: string
+          media_type: string
+          phase: string
+          user_id: string
+        }
+        Update: {
+          captured_at?: string | null
+          created_at?: string
+          description?: string | null
+          file_name?: string
+          file_url?: string
+          id?: string
+          media_type?: string
+          phase?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       shared_access: {
         Row: {
           created_at: string

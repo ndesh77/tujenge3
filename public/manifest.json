@@ -1,7 +1,7 @@
 {
-  "name": "My House Project",
-  "short_name": "My House",
-  "description": "Track construction expenses with AI-powered receipt scanning",
+  "name": "Housebuilder Costs",
+  "short_name": "Housebuilder",
+  "description": "Track construction costs with AI-powered receipt scanning",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1a1d24",

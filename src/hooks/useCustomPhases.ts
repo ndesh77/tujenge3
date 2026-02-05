@@ -5,13 +5,8 @@ import { toast } from 'sonner';
 
 // Default construction phases
 export const DEFAULT_PHASES = [
-  'Preparation',
-  'Site Clearance',
+  'Preconstruction',
   'Foundation',
-  'Walling',
-  'Roofing',
-  'Finishing',
-  'Interiors',
 ];
 
 export interface CustomPhase {

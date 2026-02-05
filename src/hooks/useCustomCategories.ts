@@ -5,13 +5,8 @@ import { toast } from 'sonner';
 
 // Default categories that all users start with
 export const DEFAULT_CATEGORIES = [
-  'Materials',
+  'Cement',
   'Labor',
-  'Equipment',
-  'Transport',
-  'Services',
-  'Utilities',
-  'Other',
 ];
 
 export interface CustomCategory {

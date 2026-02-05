@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Expense } from '@/types/expense';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Expense, ExtractedLineItem, OCRResult } from '@/types/expense';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Camera, Plus, Upload, Loader2, Check } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Camera, Plus, Minus, Upload, Loader2, Check, FileSpreadsheet, 
+  ScanLine, ClipboardList, ChevronDown, ChevronUp, Trash2, Calendar
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
 import { useCustomCategories } from '@/hooks/useCustomCategories';
@@ -13,8 +17,11 @@ import { useCustomSuppliers } from '@/hooks/useCustomSuppliers';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { AddCustomOptionDialog } from './AddCustomOptionDialog';
-import { MaterialsSubcategory } from './MaterialsSubcategory';
-import { SupplierSelector } from './SupplierSelector';
+import { MultiImageScanner } from './MultiImageScanner';
+import { CSVImporter } from './CSVImporter';
+import { ClipboardPasteImporter } from './ClipboardPasteImporter';
+import { ReceiptReviewDialog } from './ReceiptReviewDialog';
+import { CSVReviewDialog } from './CSVReviewDialog';
 import { cn } from '@/lib/utils';
 
 // Reusable horizontal checkbox selector component
@@ -44,7 +51,7 @@ function CheckboxSelector({ options, value, onChange, isLoading }: CheckboxSelec
             type="button"
             onClick={() => onChange(option)}
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200",
+              "flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all duration-200",
               "text-sm font-medium whitespace-nowrap",
               isSelected
                 ? "border-primary bg-primary/10 text-primary shadow-sm"
@@ -71,87 +78,146 @@ function CheckboxSelector({ options, value, onChange, isLoading }: CheckboxSelec
 
 interface QuickAddTabProps {
   onAdd: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<Expense | null>;
+  expenses?: Expense[];
 }
 
-// Default material subcategories
-const MATERIAL_SUBCATEGORIES = [
-  'Cement',
-  'Steel',
-  'Nails',
-  'Sand',
-  'Timber',
-  'Blocks',
-  'Paint',
-  'Pipes',
-  'Wiring',
-  'Other',
-];
-
-export function QuickAddTab({ onAdd }: QuickAddTabProps) {
+export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
   const { user } = useAuth();
   const { categoryNames, addCategory, isLoading: categoriesLoading } = useCustomCategories();
   const { phaseNames, addPhase, isLoading: phasesLoading } = useCustomPhases();
-  const { 
-    suppliers, 
-    addSupplier, 
-    updateSupplier, 
-    deleteSupplier, 
-    isLoading: suppliersLoading 
-  } = useCustomSuppliers();
+  const { suppliers, addSupplier, isLoading: suppliersLoading } = useCustomSuppliers();
 
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
+    description: '',
     category: '',
     phase: '',
     supplier: '',
-    materialSubcategory: '',
-    amount: '',
+    amount: 0,
+    notes: '',
     receiptFile: null as File | null,
   });
 
+  const [showPhaseSection, setShowPhaseSection] = useState(true);
+  const [showNotesSection, setShowNotesSection] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddPhase, setShowAddPhase] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  // Import state
+  const [showReviewDialog, setShowReviewDialog] = useState(false);
+  const [scanResult, setScanResult] = useState<OCRResult['data'] | null>(null);
+  const [scanReceiptUrl, setScanReceiptUrl] = useState<string | undefined>();
+  const [scanPreviewUrl, setScanPreviewUrl] = useState<string | undefined>();
+  const [showCSVReviewDialog, setShowCSVReviewDialog] = useState(false);
+  const [csvItems, setCsvItems] = useState<ExtractedLineItem[]>([]);
+  const [csvSupplier, setCsvSupplier] = useState('');
+  const [csvDate, setCsvDate] = useState('');
 
   const isLoading = categoriesLoading || phasesLoading || suppliersLoading;
-  const isMaterialsSelected = formData.category === 'Materials';
+  const defaultPhase = phaseNames[0] || 'Preparation';
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setFormData({ ...formData, receiptFile: file });
-      // Create preview URL
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+  // Track scroll for sticky button
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 200);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleAmountChange = (delta: number) => {
+    setFormData(prev => ({
+      ...prev,
+      amount: Math.max(0, prev.amount + delta)
+    }));
+  };
+
+  const handleScanComplete = (data: OCRResult['data'], receiptUrl?: string, previewUrl?: string) => {
+    if (data.items && data.items.length > 0) {
+      setScanResult(data);
+      setScanReceiptUrl(receiptUrl);
+      setScanPreviewUrl(previewUrl);
+      setShowReviewDialog(true);
     }
   };
 
-  const uploadReceipt = async (file: File): Promise<string | null> => {
-    if (!user) return null;
+  const handleCSVImportComplete = (items: ExtractedLineItem[], supplier: string, date: string) => {
+    setCsvItems(items);
+    setCsvSupplier(supplier);
+    setCsvDate(date);
+    setShowCSVReviewDialog(true);
+  };
 
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('receipts')
-        .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
-
-      // Get signed URL
-      const { data: signedData, error: signedError } = await supabase.storage
-        .from('receipts')
-        .createSignedUrl(fileName, 60 * 60 * 24 * 365); // 1 year
-
-      if (signedError) throw signedError;
-
-      return signedData.signedUrl;
-    } catch (error) {
-      console.error('Error uploading receipt:', error);
-      return null;
+  const handleMultiItemSubmit = async (items: Array<{
+    description: string;
+    supplier: string;
+    quantity: number;
+    unitPrice: number;
+    amount: number;
+    date: string;
+    category: string;
+    phase: string;
+    receiptUrl?: string;
+  }>) => {
+    let successCount = 0;
+    for (const item of items) {
+      const result = await onAdd({
+        description: item.description,
+        supplier: item.supplier,
+        amount: item.amount,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: item.date,
+        category: item.category,
+        phase: item.phase,
+        status: 'approved',
+        receiptUrl: item.receiptUrl,
+      });
+      if (result) successCount++;
     }
+    if (successCount > 0) {
+      toast.success(`Added ${successCount} expense${successCount > 1 ? 's' : ''}!`);
+    }
+    setScanResult(null);
+    setScanReceiptUrl(undefined);
+    setScanPreviewUrl(undefined);
+    setShowReviewDialog(false);
+  };
+
+  const handleCSVSubmit = async (items: Array<{
+    description: string;
+    supplier: string;
+    quantity: number;
+    unitPrice: number;
+    amount: number;
+    date: string;
+    category: string;
+    phase: string;
+  }>) => {
+    let successCount = 0;
+    for (const item of items) {
+      const result = await onAdd({
+        description: item.description,
+        supplier: item.supplier,
+        amount: item.amount,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: item.date,
+        category: item.category,
+        phase: item.phase,
+        status: 'approved',
+      });
+      if (result) successCount++;
+    }
+    if (successCount > 0) {
+      toast.success(`Added ${successCount} expense${successCount > 1 ? 's' : ''} from import!`);
+    }
+    setCsvItems([]);
+    setCsvSupplier('');
+    setCsvDate('');
+    setShowCSVReviewDialog(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -162,13 +228,7 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
       return;
     }
 
-    if (!formData.phase) {
-      toast.error('Please select a construction phase');
-      return;
-    }
-
-    const amount = parseFloat(formData.amount) || 0;
-    if (amount <= 0) {
+    if (formData.amount <= 0) {
       toast.error('Please enter a valid amount');
       return;
     }
@@ -176,51 +236,33 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
     setIsUploading(true);
 
     try {
-      let receiptUrl: string | undefined;
-
-      // Upload receipt if provided
-      if (formData.receiptFile) {
-        const url = await uploadReceipt(formData.receiptFile);
-        if (url) {
-          receiptUrl = url;
-        }
-      }
-
-      // Build description
-      let description = formData.category;
-      if (isMaterialsSelected && formData.materialSubcategory) {
-        description = `${formData.materialSubcategory} (Materials)`;
-      }
-
       const result = await onAdd({
-        description,
-        supplier: formData.supplier || 'Not specified',
-        amount,
+        description: formData.description || formData.category,
+        supplier: formData.supplier || suppliers[0]?.name || 'Not specified',
+        amount: formData.amount,
         quantity: 1,
-        unitPrice: amount,
+        unitPrice: formData.amount,
         date: formData.date,
         category: formData.category,
-        phase: formData.phase,
-        status: 'pending', // Pending for later processing
-        receiptUrl,
+        phase: formData.phase || defaultPhase,
+        status: 'pending',
       });
 
       if (result) {
         toast.success('Expense recorded!', {
-          description: `${formatCurrency(result.amount)} - ${description}`,
+          description: `${formatCurrency(result.amount)} - ${result.description}`,
         });
 
-        // Reset form
         setFormData({
           date: new Date().toISOString().split('T')[0],
+          description: '',
           category: '',
           phase: '',
           supplier: '',
-          materialSubcategory: '',
-          amount: '',
+          amount: 0,
+          notes: '',
           receiptFile: null,
         });
-        setPreviewUrl(null);
       }
     } catch (error) {
       console.error('Error adding expense:', error);
@@ -243,26 +285,74 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-32">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="text-2xl font-bold text-foreground">Quick Add</h1>
-        <p className="text-muted-foreground mt-1">Fast expense entry with receipt upload</p>
+        <h1 className="text-2xl font-bold text-foreground">Add Expense</h1>
+        <p className="text-muted-foreground mt-1">Record expenses manually or import from files</p>
       </motion.div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Import Options */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="card-elevated p-5 mb-6"
+      >
+        <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
+          <FileSpreadsheet className="h-5 w-5 text-primary" />
+          Import Expenses
+        </h3>
+        <p className="text-sm text-muted-foreground mb-4">
+          Import from CSV, Excel, PDF, or scan receipts with AI
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <MultiImageScanner onScanComplete={handleScanComplete} />
+          <CSVImporter onImportComplete={handleCSVImportComplete} />
+          <ClipboardPasteImporter onImportComplete={handleCSVImportComplete} />
+        </div>
+      </motion.div>
+
+      {/* Manual Entry Form */}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Sticky Submit Button - Top */}
+        <AnimatePresence>
+          {!isScrolled && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex justify-end"
+            >
+              <Button
+                type="submit"
+                className="btn-primary px-6"
+                disabled={isLoading || isUploading}
+              >
+                {isUploading ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Plus className="h-4 w-4 mr-2" />
+                )}
+                Add Expense
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Date */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="card-elevated p-6"
+          className="card-elevated p-5"
         >
-          <Label htmlFor="date" className="text-sm font-medium mb-3 block">
+          <Label htmlFor="date" className="text-base font-bold text-foreground mb-3 block flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-primary" />
             Purchase Date
           </Label>
           <Input
@@ -270,8 +360,27 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
             type="date"
             value={formData.date}
             onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-            className="w-full"
+            className="w-full bg-background border-2 border-input focus:border-primary text-foreground font-medium"
             required
+          />
+        </motion.div>
+
+        {/* Item Description */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+          className="card-elevated p-5"
+        >
+          <Label htmlFor="description" className="text-base font-bold text-foreground mb-3 block">
+            Item Details
+          </Label>
+          <Input
+            id="description"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="e.g., Cement bags, steel bars, paint..."
+            className="w-full bg-background border-2 border-input focus:border-primary"
           />
         </motion.div>
 
@@ -279,11 +388,11 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="card-elevated p-6"
+          transition={{ delay: 0.2 }}
+          className="card-elevated p-5"
         >
           <div className="flex items-center justify-between mb-4">
-            <Label className="text-sm font-medium">Expense Category</Label>
+            <Label className="text-base font-bold text-foreground">Expense Category</Label>
             <Button
               type="button"
               variant="ghost"
@@ -295,181 +404,202 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
               Add New
             </Button>
           </div>
-
           <CheckboxSelector
             options={categoryNames}
             value={formData.category}
-            onChange={(value) => setFormData({ ...formData, category: value, materialSubcategory: '' })}
+            onChange={(value) => setFormData({ ...formData, category: value })}
             isLoading={isLoading}
           />
         </motion.div>
 
-        {/* Materials Subcategory - Only show when Materials is selected */}
-        {isMaterialsSelected && (
-          <MaterialsSubcategory
-            value={formData.materialSubcategory}
-            onChange={(value) => setFormData({ ...formData, materialSubcategory: value })}
-            subcategories={MATERIAL_SUBCATEGORIES}
-          />
-        )}
-
-        {/* Phase Selection */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="card-elevated p-6"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <Label className="text-sm font-medium">Construction Phase</Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAddPhase(true)}
-              className="text-primary h-8"
-            >
-              <Plus className="h-4 w-4 mr-1" />
-              Add New
-            </Button>
-          </div>
-
-          <CheckboxSelector
-            options={phaseNames}
-            value={formData.phase}
-            onChange={(value) => setFormData({ ...formData, phase: value })}
-            isLoading={isLoading}
-          />
-        </motion.div>
-
-        {/* Supplier Selection */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.22 }}
-          className="card-elevated p-6"
-        >
-          <Label className="text-sm font-medium mb-4 block">
-            Supplier
-          </Label>
-
-          <SupplierSelector
-            suppliers={suppliers}
-            value={formData.supplier}
-            onChange={(value) => setFormData({ ...formData, supplier: value })}
-            onAdd={addSupplier}
-            onUpdate={updateSupplier}
-            onDelete={deleteSupplier}
-            isLoading={suppliersLoading}
-          />
-        </motion.div>
-
-        {/* Amount */}
+        {/* Amount with +/- buttons */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
-          className="card-elevated p-6"
+          className="card-elevated p-5"
         >
-          <Label htmlFor="amount" className="text-sm font-medium mb-3 block">
+          <Label className="text-base font-bold text-foreground mb-3 block">
             Amount (KES)
           </Label>
-          <Input
-            id="amount"
-            type="number"
-            min="0"
-            step="0.01"
-            value={formData.amount}
-            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-            placeholder="Enter amount"
-            className="w-full text-lg"
-            required
-          />
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => handleAmountChange(-100)}
+              className="h-12 w-12 rounded-xl border-2"
+            >
+              <Minus className="h-5 w-5" />
+            </Button>
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              value={formData.amount || ''}
+              onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })}
+              placeholder="0"
+              className="flex-1 text-center text-2xl font-bold h-12 bg-background border-2 border-input focus:border-primary"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => handleAmountChange(100)}
+              className="h-12 w-12 rounded-xl border-2"
+            >
+              <Plus className="h-5 w-5" />
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground text-center mt-2">
+            Tap +/- to adjust by 100
+          </p>
         </motion.div>
 
-        {/* Receipt Upload */}
+        {/* Optional Notes */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="card-elevated p-6"
+          className="card-elevated p-5"
         >
-          <Label className="text-sm font-medium mb-3 block">
-            Receipt / Document
-          </Label>
-
-          <div className="space-y-4">
-            {/* Upload Button */}
-            <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-border rounded-xl cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors">
-              <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                {previewUrl ? (
-                  <div className="relative">
-                    <img
-                      src={previewUrl}
-                      alt="Receipt preview"
-                      className="h-20 w-auto rounded-lg object-cover"
-                    />
-                    <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground rounded-full p-1">
-                      <Camera className="h-3 w-3" />
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      Tap to upload receipt
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      JPG, PNG, PDF up to 10MB
-                    </p>
-                  </>
-                )}
-              </div>
-              <input
-                type="file"
-                accept="image/*,.pdf"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </label>
-
-            {/* Camera capture for mobile */}
-            <label className="flex items-center justify-center gap-2 w-full py-3 border border-border rounded-xl cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors">
-              <Camera className="h-5 w-5 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Take Photo</span>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </label>
+          <div className="flex items-center justify-between mb-3">
+            <Label className="text-base font-bold text-foreground flex items-center gap-2">
+              Additional Notes
+              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            {showNotesSection ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setShowNotesSection(false);
+                  setFormData({ ...formData, notes: '' });
+                }}
+                className="text-destructive h-8"
+              >
+                <Trash2 className="h-4 w-4 mr-1" />
+                Remove
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowNotesSection(true)}
+                className="text-primary h-8"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add
+              </Button>
+            )}
           </div>
+          <AnimatePresence>
+            {showNotesSection && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+              >
+                <Textarea
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="Add any extra details here..."
+                  className="w-full bg-background border-2 border-input focus:border-primary min-h-[80px]"
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
 
-        {/* Submit Button */}
+        {/* Construction Phase - Optional */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
+          className="card-elevated p-5"
         >
-          <Button
-            type="submit"
-            className="w-full btn-primary h-14 text-lg"
-            disabled={isLoading || isUploading}
-          >
-            {isUploading ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                Uploading...
-              </>
-            ) : (
-              'Submit Expense'
+          <div className="flex items-center justify-between mb-4">
+            <Label className="text-base font-bold text-foreground flex items-center gap-2">
+              Construction Phase
+              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAddPhase(true)}
+                className="text-primary h-8"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add New
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowPhaseSection(!showPhaseSection)}
+                className="h-8"
+              >
+                {showPhaseSection ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+          </div>
+          <AnimatePresence>
+            {showPhaseSection && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+              >
+                <CheckboxSelector
+                  options={phaseNames}
+                  value={formData.phase}
+                  onChange={(value) => setFormData({ ...formData, phase: value })}
+                  isLoading={isLoading}
+                />
+              </motion.div>
             )}
-          </Button>
+          </AnimatePresence>
         </motion.div>
       </form>
+
+      {/* Sticky Submit Button - Bottom when scrolled */}
+      <AnimatePresence>
+        {isScrolled && (
+          <motion.div
+            initial={{ opacity: 0, y: 100 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 100 }}
+            className="fixed bottom-20 left-0 right-0 p-4 bg-background/95 backdrop-blur-sm border-t border-border z-40"
+          >
+            <Button
+              type="submit"
+              onClick={handleSubmit}
+              className="w-full btn-primary h-14 text-lg font-semibold"
+              disabled={isLoading || isUploading}
+            >
+              {isUploading ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                  Adding...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-5 w-5 mr-2" />
+                  Add Expense
+                </>
+              )}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Add Custom Category Dialog */}
       <AddCustomOptionDialog
@@ -487,6 +617,33 @@ export function QuickAddTab({ onAdd }: QuickAddTabProps) {
         onAdd={handleAddPhase}
         title="Add Phase"
         placeholder="Enter phase name"
+      />
+
+      {/* Receipt Review Dialog */}
+      <ReceiptReviewDialog
+        isOpen={showReviewDialog}
+        onClose={() => setShowReviewDialog(false)}
+        scanResult={scanResult}
+        receiptUrl={scanReceiptUrl}
+        previewUrl={scanPreviewUrl}
+        categories={categoryNames}
+        phases={phaseNames}
+        defaultPhase={defaultPhase}
+        onSubmit={handleMultiItemSubmit}
+        onRescan={() => setShowReviewDialog(false)}
+      />
+
+      {/* CSV Review Dialog */}
+      <CSVReviewDialog
+        isOpen={showCSVReviewDialog}
+        onClose={() => setShowCSVReviewDialog(false)}
+        importedItems={csvItems}
+        defaultSupplier={csvSupplier}
+        defaultDate={csvDate}
+        categories={categoryNames}
+        phases={phaseNames}
+        defaultPhase={defaultPhase}
+        onSubmit={handleCSVSubmit}
       />
     </div>
   );

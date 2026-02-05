@@ -10,9 +10,9 @@ const THEME_KEY = 'app_theme_mode';
 export function ThemeSelector() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
-      return (localStorage.getItem(THEME_KEY) as ThemeMode) || 'system';
+      return (localStorage.getItem(THEME_KEY) as ThemeMode) || 'dark';
     }
-    return 'system';
+    return 'dark';
   });
 
   useEffect(() => {

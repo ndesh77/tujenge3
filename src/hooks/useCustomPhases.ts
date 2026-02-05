@@ -132,15 +132,43 @@ export function useCustomPhases() {
     return false;
   };
 
-  // Delete a phase (only non-default)
+  // Update a phase name
+  const updatePhase = async (id: string, newName: string): Promise<boolean> => {
+    if (!user) return false;
+
+    const trimmedName = newName.trim();
+    if (!trimmedName) {
+      toast.error('Phase name cannot be empty');
+      return false;
+    }
+
+    if (phases.some(p => p.name.toLowerCase() === trimmedName.toLowerCase() && p.id !== id)) {
+      toast.error('Phase already exists');
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('custom_phases')
+        .update({ name: trimmedName })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setPhases(prev => prev.map(p => p.id === id ? { ...p, name: trimmedName } : p));
+      toast.success(`Phase renamed to "${trimmedName}"`);
+      return true;
+    } catch (error) {
+      console.error('Error updating phase:', error);
+      toast.error('Failed to update phase');
+    }
+    return false;
+  };
+
+  // Delete a phase
   const deletePhase = async (id: string): Promise<boolean> => {
     const phase = phases.find(p => p.id === id);
     if (!phase) return false;
-
-    if (phase.is_default) {
-      toast.error('Cannot delete default phases');
-      return false;
-    }
 
     try {
       const { error } = await supabase
@@ -174,6 +202,7 @@ export function useCustomPhases() {
     phaseNames: uniquePhaseNames,
     isLoading,
     addPhase,
+    updatePhase,
     deletePhase,
     refetch: fetchPhases,
   };

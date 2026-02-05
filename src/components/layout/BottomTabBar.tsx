@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { LayoutDashboard, Zap, Settings, Images, MessageSquare, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type TabType = 'dashboard' | 'quick' | 'gallery' | 'chat' | 'settings' | 'expenses';
+export type TabType = 'dashboard' | 'quick' | 'gallery' | 'chat' | 'settings';
 
 interface BottomTabBarProps {
   activeTab: TabType;
@@ -12,9 +12,8 @@ interface BottomTabBarProps {
 export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
   const tabs = [
     { id: 'quick' as TabType, label: 'Add', icon: Zap },
-    { id: 'expenses' as TabType, label: 'Expenses', icon: Receipt },
-    { id: 'chat' as TabType, label: 'AI Chat', icon: MessageSquare },
     { id: 'dashboard' as TabType, label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'chat' as TabType, label: 'AI Chat', icon: MessageSquare },
     { id: 'gallery' as TabType, label: 'Gallery', icon: Images },
     { id: 'settings' as TabType, label: 'Settings', icon: Settings },
   ];

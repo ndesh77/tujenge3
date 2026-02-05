@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
   Plus, Minus, Upload, Loader2, Check, FileSpreadsheet, 
-  ScanLine, ChevronDown, ChevronUp, Trash2, Calendar, PenLine
+  ScanLine, ChevronDown, ChevronUp, Trash2, Calendar, PenLine,
+  ThumbsUp, ThumbsDown
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
@@ -29,7 +30,6 @@ import { cn } from '@/lib/utils';
 // Map of category names to their parent categories for display
 const CATEGORY_PARENT_MAP: Record<string, string> = {
   'Cement': 'Materials',
-  'Tank': 'Materials',
   'Labor': 'Labor',
 };
 
@@ -40,8 +40,8 @@ interface QuickAddTabProps {
 
 export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
   const { user } = useAuth();
-  const { categoryNames, addCategory, isLoading: categoriesLoading } = useCustomCategories();
-  const { phaseNames, addPhase, isLoading: phasesLoading } = useCustomPhases();
+  const { categories, categoryNames, addCategory, updateCategory, deleteCategory, isLoading: categoriesLoading } = useCustomCategories();
+  const { phases, phaseNames, addPhase, updatePhase, deletePhase, isLoading: phasesLoading } = useCustomPhases();
   const { suppliers, supplierNames, addSupplier, updateSupplier, deleteSupplier, isLoading: suppliersLoading } = useCustomSuppliers();
 
   const [formData, setFormData] = useState({
@@ -52,6 +52,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
     supplier: '',
     amount: 0,
     notes: '',
+    matchesBudget: null as boolean | null,
   });
 
   const [showNotesSection, setShowNotesSection] = useState(false);
@@ -159,7 +160,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
         toast.success('Expense recorded!', { description: `${formatCurrency(result.amount)} - ${result.description}` });
         setFormData({
           date: new Date().toISOString().split('T')[0], description: '', category: '',
-          phase: '', supplier: '', amount: 0, notes: '',
+          phase: '', supplier: '', amount: 0, notes: '', matchesBudget: null,
         });
       }
     } catch (error) {
@@ -211,8 +212,8 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             <Upload className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-foreground">Import Table Files</h3>
-            <p className="text-xs text-muted-foreground">(from PDFs, XLS or CSV)</p>
+            <h3 className="text-base font-bold text-foreground">Upload Table Files</h3>
+            <p className="text-xs text-muted-foreground">Upload tables from PDFs, Excel (.xls/.xlsx) or CSV</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -274,8 +275,11 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
               value={formData.category}
               onChange={(value) => setFormData({ ...formData, category: value })}
               onAddItem={handleAddCategory}
+              onUpdateItem={updateCategory}
+              onDeleteItem={deleteCategory}
               isLoading={categoriesLoading}
               itemCategories={categoryParentMap}
+              categoryObjects={categories}
             />
             {formData.category && (
               <Input
@@ -321,6 +325,42 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             <p className="text-xs text-muted-foreground text-center mt-1.5">Tap +/- to adjust by 100</p>
           </div>
 
+          {/* Budget Match */}
+          <div>
+            <Label className="text-sm font-bold text-foreground mb-2 block">
+              Matches Budget Estimate?
+            </Label>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, matchesBudget: true })}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200 text-sm font-medium",
+                  formData.matchesBudget === true
+                    ? "border-green-500 bg-green-500/10 text-green-600 dark:text-green-400 shadow-sm"
+                    : "border-border bg-card text-foreground hover:border-green-500/50"
+                )}
+              >
+                <ThumbsUp className="h-4 w-4" />
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, matchesBudget: false })}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200 text-sm font-medium",
+                  formData.matchesBudget === false
+                    ? "border-red-500 bg-red-500/10 text-red-600 dark:text-red-400 shadow-sm"
+                    : "border-border bg-card text-foreground hover:border-red-500/50"
+                )}
+              >
+                <ThumbsDown className="h-4 w-4" />
+                No
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Does this cost match your planned budget?</p>
+          </div>
+
           {/* Notes (optional, toggleable) */}
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -362,7 +402,10 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
               value={formData.phase}
               onChange={(value) => setFormData({ ...formData, phase: value })}
               onAdd={addPhase}
+              onUpdate={updatePhase}
+              onDelete={deletePhase}
               isLoading={phasesLoading}
+              phaseObjects={phases}
             />
           </div>
         </form>

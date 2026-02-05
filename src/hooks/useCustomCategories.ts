@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 // Default categories that all users start with
 export const DEFAULT_CATEGORIES = [
   'Cement',
-  'Tank',
   'Labor',
 ];
 
@@ -125,15 +124,43 @@ export function useCustomCategories() {
     return false;
   };
 
-  // Delete a category (only non-default)
+  // Update a category name
+  const updateCategory = async (id: string, newName: string): Promise<boolean> => {
+    if (!user) return false;
+
+    const trimmedName = newName.trim();
+    if (!trimmedName) {
+      toast.error('Category name cannot be empty');
+      return false;
+    }
+
+    if (categories.some(c => c.name.toLowerCase() === trimmedName.toLowerCase() && c.id !== id)) {
+      toast.error('Category already exists');
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('custom_categories')
+        .update({ name: trimmedName })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setCategories(prev => prev.map(c => c.id === id ? { ...c, name: trimmedName } : c));
+      toast.success(`Category renamed to "${trimmedName}"`);
+      return true;
+    } catch (error) {
+      console.error('Error updating category:', error);
+      toast.error('Failed to update category');
+    }
+    return false;
+  };
+
+  // Delete a category
   const deleteCategory = async (id: string): Promise<boolean> => {
     const category = categories.find(c => c.id === id);
     if (!category) return false;
-
-    if (category.is_default) {
-      toast.error('Cannot delete default categories');
-      return false;
-    }
 
     try {
       const { error } = await supabase
@@ -167,6 +194,7 @@ export function useCustomCategories() {
     categoryNames: uniqueCategoryNames,
     isLoading,
     addCategory,
+    updateCategory,
     deleteCategory,
     refetch: fetchCategories,
   };

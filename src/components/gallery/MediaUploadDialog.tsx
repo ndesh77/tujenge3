@@ -1,10 +1,7 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, Video, Upload, Loader2, X, Check, Image as ImageIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Upload, Loader2, X, FileText, Image as ImageIcon, Video, File } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
@@ -31,29 +28,34 @@ export function MediaUploadDialog({
 }: MediaUploadDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [selectedPhase, setSelectedPhase] = useState('');
-  const [description, setDescription] = useState('');
-  const [captureDate, setCaptureDate] = useState(new Date().toISOString().split('T')[0]);
+  const [comment, setComment] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setSelectedFile(file);
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+      // Only create preview for images and videos
+      if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        setPreviewUrl(url);
+      } else {
+        setPreviewUrl(null);
+      }
     }
   };
 
   const handleSubmit = async () => {
-    if (!selectedFile || !selectedPhase) return;
+    if (!selectedFile) return;
+
+    // Use first phase as default, or "General" if no phases
+    const phase = phaseNames[0] || 'General';
 
     const result = await onUpload(
       selectedFile,
-      selectedPhase,
-      description || undefined,
-      new Date(captureDate)
+      phase,
+      comment || undefined,
+      new Date()
     );
 
     if (result) {
@@ -65,146 +67,114 @@ export function MediaUploadDialog({
   const resetForm = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
-    setSelectedPhase('');
-    setDescription('');
-    setCaptureDate(new Date().toISOString().split('T')[0]);
+    setComment('');
   };
 
   const isVideo = selectedFile?.type.startsWith('video/');
+  const isImage = selectedFile?.type.startsWith('image/');
+  const isDocument = selectedFile && !isVideo && !isImage;
+
+  const getFileIcon = () => {
+    if (isVideo) return <Video className="h-12 w-12 text-primary" />;
+    if (isImage) return <ImageIcon className="h-12 w-12 text-primary" />;
+    return <FileText className="h-12 w-12 text-primary" />;
+  };
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) resetForm(); onOpenChange(o); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Camera className="h-5 w-5 text-primary" />
-            Upload Project Media
+            <Upload className="h-5 w-5 text-primary" />
+            Upload to Gallery
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 pt-4">
-          {/* File Selection */}
+        <div className="space-y-4 pt-2">
+          {/* Simple File Upload */}
           {!selectedFile ? (
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-dashed border-primary/30 hover:border-primary hover:bg-primary/5 transition-all"
-              >
-                <div className="p-4 rounded-full bg-primary/10">
-                  <ImageIcon className="h-8 w-8 text-primary" />
-                </div>
-                <span className="text-sm font-medium">Upload Photo</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-              </button>
-
-              <button
-                onClick={() => videoInputRef.current?.click()}
-                className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-dashed border-secondary/30 hover:border-secondary hover:bg-secondary/5 transition-all"
-              >
-                <div className="p-4 rounded-full bg-secondary/10">
-                  <Video className="h-8 w-8 text-secondary" />
-                </div>
-                <span className="text-sm font-medium">Upload Video</span>
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept="video/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-              </button>
-            </div>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full flex flex-col items-center gap-3 p-8 rounded-xl border-2 border-dashed border-primary/30 hover:border-primary hover:bg-primary/5 transition-all"
+            >
+              <div className="p-4 rounded-full bg-primary/10">
+                <Upload className="h-8 w-8 text-primary" />
+              </div>
+              <div className="text-center">
+                <span className="text-sm font-medium text-foreground block">
+                  Tap to upload any file
+                </span>
+                <span className="text-xs text-muted-foreground mt-1 block">
+                  Photos, videos, PDFs, documents
+                </span>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+            </button>
           ) : (
             <div className="relative">
-              {/* Preview */}
-              <div className="aspect-video rounded-xl overflow-hidden bg-muted relative">
-                {isVideo ? (
-                  <video
-                    src={previewUrl || ''}
-                    controls
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <img
-                    src={previewUrl || ''}
-                    alt="Preview"
-                    className="w-full h-full object-contain"
-                  />
-                )}
-                
-                <button
-                  onClick={() => {
-                    setSelectedFile(null);
-                    setPreviewUrl(null);
-                  }}
-                  className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              {/* File Preview */}
+              {(isImage || isVideo) && previewUrl ? (
+                <div className="aspect-video rounded-xl overflow-hidden bg-muted relative">
+                  {isVideo ? (
+                    <video
+                      src={previewUrl}
+                      controls
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={previewUrl}
+                      alt="Preview"
+                      className="w-full h-full object-contain"
+                    />
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-4 p-6 rounded-xl bg-muted/50 border border-border">
+                  {getFileIcon()}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {(selectedFile.size / 1024 / 1024).toFixed(1)} MB
+                    </p>
+                  </div>
+                </div>
+              )}
               
-              <p className="text-sm text-muted-foreground mt-2 truncate">
-                {selectedFile.name}
-              </p>
+              <button
+                onClick={() => {
+                  setSelectedFile(null);
+                  setPreviewUrl(null);
+                }}
+                className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              
+              {(isImage || isVideo) && (
+                <p className="text-sm text-muted-foreground mt-2 truncate">
+                  {selectedFile.name}
+                </p>
+              )}
             </div>
           )}
 
-          {/* Phase Selection */}
+          {/* Comment */}
           <div>
-            <Label className="text-sm font-medium mb-3 block">
-              Construction Phase
-            </Label>
-            <div className="flex flex-wrap gap-2">
-              {phaseNames.map((phase) => (
-                <button
-                  key={phase}
-                  type="button"
-                  onClick={() => setSelectedPhase(phase)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all",
-                    "text-sm font-medium",
-                    selectedPhase === phase
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:border-primary/50"
-                  )}
-                >
-                  {selectedPhase === phase && <Check className="h-3 w-3" />}
-                  {phase}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Capture Date */}
-          <div>
-            <Label htmlFor="captureDate" className="text-sm font-medium mb-2 block">
-              Date Captured
-            </Label>
-            <Input
-              id="captureDate"
-              type="date"
-              value={captureDate}
-              onChange={(e) => setCaptureDate(e.target.value)}
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <Label htmlFor="description" className="text-sm font-medium mb-2 block">
-              Description (optional)
-            </Label>
             <Textarea
-              id="description"
-              placeholder="Add notes about this progress..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Add a comment about this upload..."
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
               rows={2}
+              className="resize-none"
             />
           </div>
 
@@ -219,7 +189,7 @@ export function MediaUploadDialog({
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!selectedFile || !selectedPhase || isUploading}
+              disabled={!selectedFile || isUploading}
               className="flex-1 gap-2"
             >
               {isUploading ? (
@@ -230,7 +200,7 @@ export function MediaUploadDialog({
               ) : (
                 <>
                   <Upload className="h-4 w-4" />
-                  Upload
+                  Post
                 </>
               )}
             </Button>

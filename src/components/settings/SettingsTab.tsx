@@ -16,7 +16,7 @@ export function SettingsTab() {
   const { user, signOut } = useAuth();
   
   const [appName, setAppName] = useState(() => 
-    localStorage.getItem(APP_NAME_KEY) || 'Housebuilder Costs'
+    localStorage.getItem(APP_NAME_KEY) || 'Housebuilder Costing'
   );
   const [isSaving, setIsSaving] = useState(false);
 

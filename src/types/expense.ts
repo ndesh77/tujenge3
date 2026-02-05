@@ -16,6 +16,7 @@ export interface Expense {
 // Default categories - for reference only, actual categories come from database
 export const DEFAULT_EXPENSE_CATEGORIES = [
   'Cement',
+  'Tank',
   'Labor',
 ];
 

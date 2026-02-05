@@ -2,173 +2,182 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ExpenseAI Design System - Blue & Purple Theme */
+/* ExpenseAI Design System - Warm Yellow-Orange Theme */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 @layer base {
   :root {
-    /* Background & Surface */
-    --background: 220 20% 97%;
-    --foreground: 220 25% 15%;
+    /* Background & Surface - Warm cream tones */
+    --background: 40 25% 96%;
+    --foreground: 30 30% 12%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 220 25% 15%;
+    --card: 40 30% 99%;
+    --card-foreground: 30 30% 12%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 15%;
+    --popover: 40 30% 99%;
+    --popover-foreground: 30 30% 12%;
 
-    /* Primary - Deep Blue */
-    --primary: 220 85% 50%;
-    --primary-foreground: 0 0% 100%;
+    /* Primary - Rich Amber/Orange */
+    --primary: 38 92% 50%;
+    --primary-foreground: 30 30% 8%;
 
-    /* Secondary - Rich Purple */
-    --secondary: 270 70% 55%;
-    --secondary-foreground: 0 0% 100%;
+    /* Secondary - Warm Brown */
+    --secondary: 30 50% 40%;
+    --secondary-foreground: 40 30% 98%;
 
-    /* Muted */
-    --muted: 220 15% 93%;
-    --muted-foreground: 220 15% 50%;
+    /* Muted - Warm gray */
+    --muted: 35 15% 91%;
+    --muted-foreground: 30 15% 45%;
 
-    /* Accent - Purple Highlight */
-    --accent: 260 80% 60%;
-    --accent-foreground: 0 0% 100%;
+    /* Accent - Deep Orange */
+    --accent: 25 85% 55%;
+    --accent-foreground: 40 30% 98%;
 
     /* Destructive */
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
     /* UI Elements */
-    --border: 220 15% 88%;
-    --input: 220 15% 90%;
-    --ring: 220 85% 50%;
+    --border: 35 20% 85%;
+    --input: 35 20% 88%;
+    --ring: 38 92% 50%;
 
     --radius: 0.75rem;
 
     /* Extended Palette */
-    --success: 160 60% 45%;
+    --success: 145 60% 42%;
     --success-foreground: 0 0% 100%;
     
     --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning-foreground: 30 30% 8%;
     
-    --info: 200 90% 55%;
+    --info: 200 80% 50%;
     --info-foreground: 0 0% 100%;
     
-    /* Action Blue */
-    --action: 220 85% 50%;
-    --action-foreground: 0 0% 100%;
+    /* Action - Same as Primary */
+    --action: 38 92% 50%;
+    --action-foreground: 30 30% 8%;
 
-    /* Blue & Purple Theme Colors */
-    --blue: 220 85% 50%;
-    --blue-light: 210 90% 65%;
-    --blue-dark: 225 80% 40%;
-    --purple: 270 70% 55%;
-    --purple-light: 265 70% 65%;
-    --purple-dark: 275 75% 45%;
+    /* Theme Colors - Orange/Brown */
+    --orange: 38 92% 50%;
+    --orange-light: 42 95% 60%;
+    --orange-dark: 30 85% 40%;
+    --brown: 30 50% 35%;
+    --brown-light: 32 45% 50%;
+    --brown-dark: 25 55% 25%;
 
-    /* Chart Colors - Blue/Purple Theme */
-    --chart-1: 220 85% 50%;
-    --chart-2: 270 70% 55%;
-    --chart-3: 210 90% 65%;
-    --chart-4: 265 70% 65%;
-    --chart-5: 200 80% 55%;
-    --chart-6: 280 60% 50%;
-    --chart-7: 190 75% 50%;
-    --chart-8: 240 70% 60%;
+    /* Chart Colors - Warm Orange/Brown Theme */
+    --chart-1: 38 92% 50%;
+    --chart-2: 25 75% 45%;
+    --chart-3: 42 90% 60%;
+    --chart-4: 18 70% 50%;
+    --chart-5: 45 85% 55%;
+    --chart-6: 12 65% 45%;
+    --chart-7: 50 80% 50%;
+    --chart-8: 30 60% 40%;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(220 85% 50%), hsl(270 70% 55%));
-    --gradient-hero: linear-gradient(135deg, hsl(220 85% 45%), hsl(270 70% 55%));
-    --gradient-accent: linear-gradient(135deg, hsl(260 80% 60%), hsl(220 85% 50%));
-    --gradient-subtle: linear-gradient(180deg, hsl(220 20% 97%), hsl(220 15% 95%));
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(220 15% 98%));
-    --gradient-blue-purple: linear-gradient(135deg, hsl(220 85% 50%), hsl(270 70% 55%));
+    --gradient-primary: linear-gradient(135deg, hsl(38 92% 50%), hsl(25 75% 45%));
+    --gradient-hero: linear-gradient(135deg, hsl(38 92% 45%), hsl(25 75% 40%));
+    --gradient-accent: linear-gradient(135deg, hsl(25 85% 55%), hsl(38 92% 50%));
+    --gradient-subtle: linear-gradient(180deg, hsl(40 25% 96%), hsl(38 20% 94%));
+    --gradient-card: linear-gradient(145deg, hsl(40 30% 99%), hsl(38 25% 97%));
+    --gradient-warm: linear-gradient(135deg, hsl(38 92% 50%), hsl(30 50% 40%));
     
     /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(220 25% 15% / 0.05);
-    --shadow-md: 0 4px 6px -1px hsl(220 25% 15% / 0.08), 0 2px 4px -1px hsl(220 25% 15% / 0.04);
-    --shadow-lg: 0 10px 15px -3px hsl(220 25% 15% / 0.08), 0 4px 6px -2px hsl(220 25% 15% / 0.04);
-    --shadow-xl: 0 20px 25px -5px hsl(220 25% 15% / 0.1), 0 10px 10px -5px hsl(220 25% 15% / 0.04);
-    --shadow-glow: 0 0 20px hsl(220 85% 50% / 0.3);
-    --shadow-card: 0 1px 3px hsl(220 25% 15% / 0.08), 0 1px 2px hsl(220 25% 15% / 0.04);
-    --shadow-blue: 0 0 25px hsl(220 85% 50% / 0.25);
-    --shadow-purple: 0 0 25px hsl(270 70% 55% / 0.25);
-    --shadow-footer: 0 -4px 20px hsl(0 0% 0% / 0.25);
+    --shadow-sm: 0 1px 2px 0 hsl(30 30% 12% / 0.05);
+    --shadow-md: 0 4px 6px -1px hsl(30 30% 12% / 0.08), 0 2px 4px -1px hsl(30 30% 12% / 0.04);
+    --shadow-lg: 0 10px 15px -3px hsl(30 30% 12% / 0.08), 0 4px 6px -2px hsl(30 30% 12% / 0.04);
+    --shadow-xl: 0 20px 25px -5px hsl(30 30% 12% / 0.1), 0 10px 10px -5px hsl(30 30% 12% / 0.04);
+    --shadow-glow: 0 0 20px hsl(38 92% 50% / 0.35);
+    --shadow-card: 0 1px 3px hsl(30 30% 12% / 0.08), 0 1px 2px hsl(30 30% 12% / 0.04);
+    --shadow-warm: 0 0 25px hsl(38 92% 50% / 0.25);
+    --shadow-footer: 0 -4px 20px hsl(0 0% 0% / 0.2);
 
     /* Sidebar */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 25% 25%;
-    --sidebar-primary: 220 85% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 15% 95%;
-    --sidebar-accent-foreground: 220 25% 25%;
-    --sidebar-border: 220 15% 90%;
-    --sidebar-ring: 220 85% 50%;
+    --sidebar-background: 40 30% 99%;
+    --sidebar-foreground: 30 30% 20%;
+    --sidebar-primary: 38 92% 50%;
+    --sidebar-primary-foreground: 30 30% 8%;
+    --sidebar-accent: 38 25% 94%;
+    --sidebar-accent-foreground: 30 30% 20%;
+    --sidebar-border: 35 20% 88%;
+    --sidebar-ring: 38 92% 50%;
   }
 
   .dark {
-    --background: 220 25% 8%;
-    --foreground: 220 15% 95%;
+    /* Dark mode - Warm dark browns */
+    --background: 25 25% 8%;
+    --foreground: 38 20% 92%;
 
-    --card: 220 25% 12%;
-    --card-foreground: 220 15% 95%;
+    --card: 25 22% 12%;
+    --card-foreground: 38 20% 92%;
 
-    --popover: 220 25% 12%;
-    --popover-foreground: 220 15% 95%;
+    --popover: 25 22% 12%;
+    --popover-foreground: 38 20% 92%;
 
-    --primary: 220 80% 60%;
-    --primary-foreground: 220 25% 8%;
+    --primary: 38 88% 55%;
+    --primary-foreground: 25 25% 8%;
 
-    --secondary: 270 65% 60%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 30 45% 50%;
+    --secondary-foreground: 38 20% 95%;
 
-    --muted: 220 25% 18%;
-    --muted-foreground: 220 15% 60%;
+    --muted: 25 20% 18%;
+    --muted-foreground: 35 15% 55%;
 
-    --accent: 260 75% 65%;
-    --accent-foreground: 220 25% 8%;
+    --accent: 25 80% 60%;
+    --accent-foreground: 25 25% 8%;
 
     --destructive: 0 65% 50%;
-    --destructive-foreground: 220 15% 95%;
+    --destructive-foreground: 38 20% 95%;
 
-    --border: 220 25% 22%;
-    --input: 220 25% 22%;
-    --ring: 220 80% 60%;
+    --border: 25 22% 22%;
+    --input: 25 22% 22%;
+    --ring: 38 88% 55%;
 
-    --success: 160 55% 50%;
+    --success: 145 55% 50%;
     --warning: 38 85% 55%;
-    --info: 200 75% 55%;
+    --info: 200 70% 55%;
 
-    --blue: 220 80% 60%;
-    --blue-light: 210 85% 70%;
-    --blue-dark: 225 75% 50%;
-    --purple: 270 65% 60%;
-    --purple-light: 265 65% 70%;
-    --purple-dark: 275 70% 50%;
+    --orange: 38 88% 55%;
+    --orange-light: 42 90% 65%;
+    --orange-dark: 30 80% 45%;
+    --brown: 30 45% 45%;
+    --brown-light: 32 40% 55%;
+    --brown-dark: 25 50% 30%;
+
+    /* Dark mode chart colors - Brighter for visibility */
+    --chart-1: 38 90% 58%;
+    --chart-2: 25 75% 55%;
+    --chart-3: 45 88% 62%;
+    --chart-4: 18 72% 58%;
+    --chart-5: 50 85% 58%;
+    --chart-6: 12 68% 52%;
+    --chart-7: 55 82% 55%;
+    --chart-8: 32 62% 50%;
 
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.3);
     --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.4), 0 2px 4px -1px hsl(0 0% 0% / 0.2);
     --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.4), 0 4px 6px -2px hsl(0 0% 0% / 0.2);
-    --shadow-glow: 0 0 25px hsl(220 80% 60% / 0.4);
-    --shadow-blue: 0 0 25px hsl(220 80% 60% / 0.35);
-    --shadow-purple: 0 0 25px hsl(270 65% 60% / 0.35);
+    --shadow-glow: 0 0 25px hsl(38 88% 55% / 0.45);
+    --shadow-warm: 0 0 25px hsl(38 88% 55% / 0.35);
     --shadow-footer: 0 -4px 25px hsl(0 0% 0% / 0.5);
     
-    --gradient-primary: linear-gradient(135deg, hsl(220 80% 60%), hsl(270 65% 60%));
-    --gradient-hero: linear-gradient(135deg, hsl(220 80% 55%), hsl(270 65% 60%));
-    --gradient-subtle: linear-gradient(180deg, hsl(220 25% 8%), hsl(220 22% 10%));
-    --gradient-card: linear-gradient(145deg, hsl(220 25% 12%), hsl(220 22% 14%));
-    --gradient-blue-purple: linear-gradient(135deg, hsl(220 80% 60%), hsl(270 65% 60%));
+    --gradient-primary: linear-gradient(135deg, hsl(38 88% 55%), hsl(25 70% 50%));
+    --gradient-hero: linear-gradient(135deg, hsl(38 88% 50%), hsl(25 70% 45%));
+    --gradient-subtle: linear-gradient(180deg, hsl(25 25% 8%), hsl(25 22% 10%));
+    --gradient-card: linear-gradient(145deg, hsl(25 22% 12%), hsl(25 20% 14%));
+    --gradient-warm: linear-gradient(135deg, hsl(38 88% 55%), hsl(30 45% 45%));
 
-    --sidebar-background: 220 25% 10%;
-    --sidebar-foreground: 220 15% 90%;
-    --sidebar-primary: 220 80% 60%;
-    --sidebar-primary-foreground: 220 25% 8%;
-    --sidebar-accent: 220 25% 16%;
-    --sidebar-accent-foreground: 220 15% 90%;
-    --sidebar-border: 220 25% 18%;
-    --sidebar-ring: 220 80% 60%;
+    --sidebar-background: 25 22% 10%;
+    --sidebar-foreground: 38 18% 88%;
+    --sidebar-primary: 38 88% 55%;
+    --sidebar-primary-foreground: 25 25% 8%;
+    --sidebar-accent: 25 20% 16%;
+    --sidebar-accent-foreground: 38 18% 88%;
+    --sidebar-border: 25 20% 18%;
+    --sidebar-ring: 38 88% 55%;
   }
 }
 
@@ -219,7 +228,7 @@
   .stat-card {
     @apply card-elevated p-6 relative overflow-hidden;
     border-left: 3px solid transparent;
-    border-image: var(--gradient-blue-purple) 1;
+    border-image: var(--gradient-warm) 1;
   }
 
   .stat-card::before {
@@ -229,7 +238,7 @@
     left: 0;
     right: 0;
     height: 3px;
-    background: var(--gradient-blue-purple);
+    background: var(--gradient-warm);
     opacity: 0;
     transition: opacity 0.2s ease;
   }
@@ -244,27 +253,27 @@
   }
 
   .badge-materials {
-    @apply bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400;
-  }
-
-  .badge-labor {
     @apply bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400;
   }
 
+  .badge-labor {
+    @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400;
+  }
+
   .badge-equipment {
-    @apply bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400;
+    @apply bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400;
   }
 
   .badge-transport {
-    @apply bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400;
+    @apply bg-lime-100 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400;
   }
 
   .badge-services {
-    @apply bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400;
+    @apply bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400;
   }
 
   .badge-other {
-    @apply bg-gray-100 text-gray-700 dark:bg-gray-800/50 dark:text-gray-400;
+    @apply bg-stone-100 text-stone-700 dark:bg-stone-800/50 dark:text-stone-400;
   }
 
   /* Button Variants */

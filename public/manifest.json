@@ -4,8 +4,8 @@
   "description": "Track construction expenses with AI-powered receipt scanning",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a1207",
-  "theme_color": "#F59E0B",
+  "background_color": "#1a1d24",
+  "theme_color": "#eab308",
   "orientation": "portrait",
   "icons": [
     {

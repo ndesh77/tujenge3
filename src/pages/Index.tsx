@@ -5,6 +5,7 @@ import { BottomTabBar, TabType } from '@/components/layout/BottomTabBar';
 import { DashboardTab } from '@/components/expenses/DashboardTab';
 import { AddExpenseTab } from '@/components/expenses/AddExpenseTab';
 import { QuickAddTab } from '@/components/expenses/QuickAddTab';
+import { GalleryTab } from '@/components/gallery/GalleryTab';
 import { SettingsTab } from '@/components/settings/SettingsTab';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,6 +54,9 @@ const Index = () => {
         )}
         {activeTab === 'quick' && (
           <QuickAddTab onAdd={addExpense} />
+        )}
+        {activeTab === 'gallery' && (
+          <GalleryTab />
         )}
         {activeTab === 'settings' && (
           <SettingsTab />

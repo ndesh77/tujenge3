@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { LayoutDashboard, Zap, Settings } from 'lucide-react';
+import { LayoutDashboard, Zap, Settings, Images } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type TabType = 'dashboard' | 'quick' | 'settings';
+export type TabType = 'dashboard' | 'quick' | 'gallery' | 'settings';
 
 interface BottomTabBarProps {
   activeTab: TabType;
@@ -13,6 +13,7 @@ export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
   const tabs = [
     { id: 'quick' as TabType, label: 'Add', icon: Zap },
     { id: 'dashboard' as TabType, label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'gallery' as TabType, label: 'Gallery', icon: Images },
     { id: 'settings' as TabType, label: 'Settings', icon: Settings },
   ];
 
@@ -37,7 +38,7 @@ export function BottomTabBar({ activeTab, onTabChange }: BottomTabBarProps) {
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
               className={cn(
-                'relative flex flex-col items-center justify-center gap-1.5 px-8 py-3 rounded-2xl transition-all duration-200',
+                'relative flex flex-col items-center justify-center gap-1 px-5 py-3 rounded-2xl transition-all duration-200',
                 isActive 
                   ? 'text-white' 
                   : 'text-gray-400 hover:text-gray-200'

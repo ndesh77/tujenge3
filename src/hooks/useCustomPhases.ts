@@ -63,9 +63,10 @@ export function useCustomPhases() {
         is_default: true,
       }));
 
+      // Use upsert to avoid duplicates
       const { data, error } = await supabase
         .from('custom_phases')
-        .insert(defaults)
+        .upsert(defaults, { onConflict: 'user_id,name', ignoreDuplicates: true })
         .select();
 
       if (error) throw error;

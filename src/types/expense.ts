@@ -15,24 +15,14 @@ export interface Expense {
 
 // Default categories - for reference only, actual categories come from database
 export const DEFAULT_EXPENSE_CATEGORIES = [
-  'Materials',
+  'Cement',
   'Labor',
-  'Equipment',
-  'Transport',
-  'Services',
-  'Utilities',
-  'Other',
 ];
 
 // Default phases - for reference only, actual phases come from database
 export const DEFAULT_CONSTRUCTION_PHASES = [
-  'Preparation',
-  'Site Clearance',
+  'Preconstruction',
   'Foundation',
-  'Walling',
-  'Roofing',
-  'Finishing',
-  'Interiors',
 ];
 
 // Keep for backwards compatibility in filters

@@ -87,6 +87,7 @@ export function useExpenses() {
         phase: ((item as any).phase || 'Foundation') as ConstructionPhase,
         status: item.status as 'pending' | 'approved' | 'rejected',
         receiptUrl: item.receipt_url || undefined,
+        matchesBudget: (item as any).matches_budget ?? null,
         createdAt: item.created_at,
       }));
 
@@ -124,7 +125,8 @@ export function useExpenses() {
           category: expense.category,
           status: expense.status,
           receipt_url: expense.receiptUrl,
-        })
+          matches_budget: expense.matchesBudget ?? null,
+        } as any)
         .select()
         .single();
 
@@ -142,6 +144,7 @@ export function useExpenses() {
         phase: expense.phase || 'Foundation',
         status: data.status as 'pending' | 'approved' | 'rejected',
         receiptUrl: data.receipt_url || undefined,
+        matchesBudget: (data as any).matches_budget ?? null,
         createdAt: data.created_at,
       };
 

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { LayoutDashboard, Zap, Settings, Images, MessageSquare, Receipt } from 'lucide-react';
+import { LayoutDashboard, Zap, Settings, Images, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type TabType = 'dashboard' | 'quick' | 'gallery' | 'chat' | 'settings';

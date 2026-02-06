@@ -130,6 +130,7 @@ export type Database = {
           date: string
           description: string
           id: string
+          matches_budget: boolean | null
           phase: string | null
           quantity: number
           receipt_url: string | null
@@ -146,6 +147,7 @@ export type Database = {
           date?: string
           description: string
           id?: string
+          matches_budget?: boolean | null
           phase?: string | null
           quantity?: number
           receipt_url?: string | null
@@ -162,6 +164,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
+          matches_budget?: boolean | null
           phase?: string | null
           quantity?: number
           receipt_url?: string | null

@@ -154,6 +154,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
         amount: formData.amount, quantity: 1, unitPrice: formData.amount,
         date: formData.date, category: formData.category,
         phase: formData.phase || defaultPhase, status: 'pending',
+        matchesBudget: formData.matchesBudget,
       });
 
       if (result) {

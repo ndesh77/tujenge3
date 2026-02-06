@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
-  Plus, Minus, Upload, Loader2, Check, FileSpreadsheet, 
+  Plus, Minus, Upload, Loader2, Check, 
   ScanLine, ChevronDown, ChevronUp, Trash2, Calendar, PenLine,
-  ThumbsUp, ThumbsDown
+  ThumbsUp, ThumbsDown, Camera
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/data/mockExpenses';
@@ -55,7 +55,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
     matchesBudget: null as boolean | null,
   });
 
-  const [showNotesSection, setShowNotesSection] = useState(false);
+  const [showOptionalSection, setShowOptionalSection] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -73,7 +73,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
   const [categoryParentMap, setCategoryParentMap] = useState<Record<string, string>>(CATEGORY_PARENT_MAP);
 
   const isLoading = categoriesLoading || phasesLoading || suppliersLoading;
-  const defaultPhase = phaseNames[0] || 'Preconstruction';
+  const defaultPhase = phaseNames[0] || 'Preparation';
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 200);
@@ -150,7 +150,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
     try {
       const result = await onAdd({
         description: formData.description || formData.category,
-        supplier: formData.supplier || suppliers[0]?.name || 'Not specified',
+        supplier: formData.supplier || 'Not specified',
         amount: formData.amount, quantity: 1, unitPrice: formData.amount,
         date: formData.date, category: formData.category,
         phase: formData.phase || defaultPhase, status: 'pending',
@@ -163,6 +163,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
           date: new Date().toISOString().split('T')[0], description: '', category: '',
           phase: '', supplier: '', amount: 0, notes: '', matchesBudget: null,
         });
+        setShowOptionalSection(false);
       }
     } catch (error) {
       console.error('Error adding expense:', error);
@@ -182,7 +183,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
 
   return (
     <div className="pb-32">
-      {/* Header with Sticky Submit */}
+      {/* Header with Add Expense Button */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -195,8 +196,12 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
         <AnimatePresence>
           {!isScrolled && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Button onClick={() => handleSubmit()} className="btn-primary px-5" disabled={isLoading || isUploading}>
-                {isUploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
+              <Button 
+                onClick={() => handleSubmit()} 
+                className="px-5 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-md"
+                disabled={isLoading || isUploading}
+              >
+                {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Add Expense
               </Button>
             </motion.div>
@@ -205,42 +210,53 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
       </motion.div>
 
       {/* ═══════════════════════════════════════════ */}
-      {/* SECTION 1: Import Table Files */}
+      {/* SECTION 1: Quick Import (Upload Tables + Scan Receipts) */}
       {/* ═══════════════════════════════════════════ */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="card-elevated p-5 mb-4">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center gap-2 mb-4">
           <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
             <Upload className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-foreground">Upload Table Files</h3>
-            <p className="text-xs text-muted-foreground">Upload tables from PDFs, Excel (.xls/.xlsx) or CSV</p>
+            <h3 className="text-base font-bold text-foreground">Quick Import</h3>
+            <p className="text-xs text-muted-foreground">Upload tables or scan receipt images</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <CSVImporter onImportComplete={handleCSVImportComplete} />
-          <ClipboardPasteImporter onImportComplete={handleCSVImportComplete} />
+        
+        <div className="grid grid-cols-1 gap-3">
+          {/* Upload Tables Row */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border/50">
+            <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <Upload className="h-4 w-4 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Upload Tables</p>
+              <p className="text-xs text-muted-foreground">PDF, Excel (.xls/.xlsx), CSV files</p>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <CSVImporter onImportComplete={handleCSVImportComplete} />
+              <ClipboardPasteImporter onImportComplete={handleCSVImportComplete} />
+            </div>
+          </div>
+
+          {/* Scan Receipts Row */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border/50">
+            <div className="h-9 w-9 rounded-lg bg-action/10 flex items-center justify-center shrink-0">
+              <Camera className="h-4 w-4 text-action" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Scan Receipts</p>
+              <p className="text-xs text-muted-foreground">Take photo or upload receipt images</p>
+            </div>
+            <div className="shrink-0">
+              <MultiImageScanner onScanComplete={handleScanComplete} />
+            </div>
+          </div>
         </div>
       </motion.div>
 
       {/* ═══════════════════════════════════════════ */}
-      {/* SECTION 2: AI Receipt Scanner */}
-      {/* ═══════════════════════════════════════════ */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card-elevated p-5 mb-4">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="h-8 w-8 rounded-lg bg-action/10 flex items-center justify-center">
-            <ScanLine className="h-4 w-4 text-action" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-foreground">AI Receipt Scanner</h3>
-            <p className="text-xs text-muted-foreground">Scan images or photos of receipts</p>
-          </div>
-        </div>
-        <MultiImageScanner onScanComplete={handleScanComplete} />
-      </motion.div>
-
-      {/* ═══════════════════════════════════════════ */}
-      {/* SECTION 3: Manual Entry Form */}
+      {/* SECTION 2: Manual Entry Form */}
       {/* ═══════════════════════════════════════════ */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="card-elevated p-5 mb-4">
         <div className="flex items-center gap-2 mb-5">
@@ -254,11 +270,11 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Date */}
+          {/* 1. Date (required) */}
           <div>
             <Label htmlFor="date" className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
               <Calendar className="h-4 w-4 text-primary" />
-              Purchase Date
+              Purchase Date <span className="text-destructive">*</span>
             </Label>
             <Input
               id="date" type="date" value={formData.date}
@@ -268,9 +284,11 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             />
           </div>
 
-          {/* Expense Item (category chips with parent category in brackets) */}
+          {/* 2. Expense Item (required) */}
           <div>
-            <Label className="text-sm font-bold text-foreground mb-2 block">Expense Item</Label>
+            <Label className="text-sm font-bold text-foreground mb-2 block">
+              Expense Item <span className="text-destructive">*</span>
+            </Label>
             <ExpenseItemSelector
               items={categoryNames}
               value={formData.category}
@@ -286,29 +304,17 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
               <Input
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder={`Describe ${formData.category} details...`}
+                placeholder={`Describe ${formData.category} details (optional)...`}
                 className="mt-3 bg-background border-2 border-input focus:border-primary"
               />
             )}
           </div>
 
-          {/* Supplier */}
+          {/* 3. Amount (required) */}
           <div>
-            <Label className="text-sm font-bold text-foreground mb-2 block">Supplier</Label>
-            <SupplierSelector
-              suppliers={suppliers}
-              value={formData.supplier}
-              onChange={(value) => setFormData({ ...formData, supplier: value })}
-              onAdd={addSupplier}
-              onUpdate={updateSupplier}
-              onDelete={deleteSupplier}
-              isLoading={suppliersLoading}
-            />
-          </div>
-
-          {/* Amount */}
-          <div>
-            <Label className="text-sm font-bold text-foreground mb-2 block">Amount (KES)</Label>
+            <Label className="text-sm font-bold text-foreground mb-2 block">
+              Amount (KES) <span className="text-destructive">*</span>
+            </Label>
             <div className="flex items-center gap-3">
               <Button type="button" variant="outline" size="icon" onClick={() => handleAmountChange(-100)} className="h-12 w-12 rounded-xl border-2">
                 <Minus className="h-5 w-5" />
@@ -326,15 +332,33 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             <p className="text-xs text-muted-foreground text-center mt-1.5">Tap +/- to adjust by 100</p>
           </div>
 
-          {/* Budget Match */}
+          {/* 4. Supplier (optional) */}
           <div>
-            <Label className="text-sm font-bold text-foreground mb-2 block">
+            <Label className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
+              Supplier
+              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            <SupplierSelector
+              suppliers={suppliers}
+              value={formData.supplier}
+              onChange={(value) => setFormData({ ...formData, supplier: value })}
+              onAdd={addSupplier}
+              onUpdate={updateSupplier}
+              onDelete={deleteSupplier}
+              isLoading={suppliersLoading}
+            />
+          </div>
+
+          {/* 5. Budget Match (optional) */}
+          <div>
+            <Label className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
               Matches Budget Estimate?
+              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
             </Label>
             <div className="flex gap-3">
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, matchesBudget: true })}
+                onClick={() => setFormData({ ...formData, matchesBudget: formData.matchesBudget === true ? null : true })}
                 className={cn(
                   "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200 text-sm font-medium",
                   formData.matchesBudget === true
@@ -347,7 +371,7 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
               </button>
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, matchesBudget: false })}
+                onClick={() => setFormData({ ...formData, matchesBudget: formData.matchesBudget === false ? null : false })}
                 className={cn(
                   "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200 text-sm font-medium",
                   formData.matchesBudget === false
@@ -362,41 +386,11 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
             <p className="text-xs text-muted-foreground mt-1">Does this cost match your planned budget?</p>
           </div>
 
-          {/* Notes (optional, toggleable) */}
+          {/* 6. Construction Phase (optional) */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-bold text-foreground flex items-center gap-1">
-                Additional Details
-                <span className="text-xs font-normal text-muted-foreground">(optional)</span>
-              </Label>
-              {showNotesSection ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => { setShowNotesSection(false); setFormData({ ...formData, notes: '' }); }} className="text-destructive h-7 text-xs">
-                  <Trash2 className="h-3 w-3 mr-1" />Remove
-                </Button>
-              ) : (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowNotesSection(true)} className="text-primary h-7 text-xs">
-                  <Plus className="h-3 w-3 mr-1" />Add
-                </Button>
-              )}
-            </div>
-            <AnimatePresence>
-              {showNotesSection && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                  <Textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Add any extra details here..."
-                    className="w-full bg-background border-2 border-input focus:border-primary min-h-[60px]"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Construction Phase */}
-          <div>
-            <Label className="text-sm font-bold text-foreground mb-2 block">
+            <Label className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
               Construction Phase
+              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
             </Label>
             <PhaseSelector
               phases={phaseNames}
@@ -409,10 +403,41 @@ export function QuickAddTab({ onAdd, expenses = [] }: QuickAddTabProps) {
               phaseObjects={phases}
             />
           </div>
+
+          {/* 7. Additional Details (optional, toggleable) */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-sm font-bold text-foreground flex items-center gap-1">
+                Additional Details
+                <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+              </Label>
+              {showOptionalSection ? (
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setShowOptionalSection(false); setFormData({ ...formData, notes: '' }); }} className="text-destructive h-7 text-xs">
+                  <Trash2 className="h-3 w-3 mr-1" />Remove
+                </Button>
+              ) : (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setShowOptionalSection(true)} className="text-primary h-7 text-xs">
+                  <Plus className="h-3 w-3 mr-1" />Add
+                </Button>
+              )}
+            </div>
+            <AnimatePresence>
+              {showOptionalSection && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                  <Textarea
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Add any extra details here..."
+                    className="w-full bg-background border-2 border-input focus:border-primary min-h-[60px]"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </form>
       </motion.div>
 
-      {/* Sticky Submit - Bottom when scrolled */}
+      {/* Sticky Submit - Bottom when scrolled (orange/gold action color) */}
       <AnimatePresence>
         {isScrolled && (
           <motion.div

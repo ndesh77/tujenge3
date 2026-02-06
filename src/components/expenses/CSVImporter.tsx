@@ -233,19 +233,19 @@ export function CSVImporter({ onImportComplete }: CSVImporterProps) {
       if (!open) resetState();
     }}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <Upload className="h-4 w-4" />
-          Upload Table Files
+        <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+          <Upload className="h-3.5 w-3.5" />
+          Upload Tables
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-primary" />
-            Upload Table Files
+            Upload Tables
           </DialogTitle>
           <p className="text-xs text-muted-foreground mt-1">
-            Upload tables from PDFs, Excel (.xls/.xlsx) or CSV files
+            Import data from PDFs, Excel (.xls/.xlsx) or CSV files
           </p>
         </DialogHeader>
 

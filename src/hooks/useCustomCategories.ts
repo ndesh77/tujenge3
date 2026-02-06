@@ -3,10 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
-// Default categories that all users start with
+// Default categories that all users start with - just Cement
 export const DEFAULT_CATEGORIES = [
   'Cement',
-  'Labor',
 ];
 
 export interface CustomCategory {
@@ -39,7 +38,6 @@ export function useCustomCategories() {
           is_default: c.is_default,
         })));
       } else {
-        // Initialize with defaults for new users
         await initializeDefaults();
       }
     } catch (error) {
@@ -60,7 +58,6 @@ export function useCustomCategories() {
         is_default: true,
       }));
 
-      // Use upsert to avoid duplicates
       const { data, error } = await supabase
         .from('custom_categories')
         .upsert(defaults, { onConflict: 'user_id,name', ignoreDuplicates: true })

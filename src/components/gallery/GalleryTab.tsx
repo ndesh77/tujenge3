@@ -1,23 +1,19 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
-  Receipt, 
   Camera, 
-  Loader2
+  Loader2,
+  Image as ImageIcon
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ReceiptGallery } from './ReceiptGallery';
 import { ProjectMediaGallery } from './ProjectMediaGallery';
 import { MediaUploadDialog } from './MediaUploadDialog';
+import { ReceiptGallery } from './ReceiptGallery';
 import { useProjectMedia } from '@/hooks/useProjectMedia';
 import { useCustomPhases } from '@/hooks/useCustomPhases';
 import { useExpenses } from '@/hooks/useExpenses';
 
-type GalleryView = 'receipts' | 'project';
-
 export function GalleryTab() {
-  const [activeView, setActiveView] = useState<GalleryView>('project');
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   
   const { media, mediaByPhase, isLoading, isUploading, uploadMedia, deleteMedia } = useProjectMedia();
@@ -27,10 +23,8 @@ export function GalleryTab() {
   // Get receipts from expenses
   const receipts = expenses.filter((e) => e.receiptUrl);
 
-  const viewTabs = [
-    { id: 'project' as GalleryView, label: 'Posts', icon: Camera, count: media.length },
-    { id: 'receipts' as GalleryView, label: 'Receipts', icon: Receipt, count: receipts.length },
-  ];
+  // Combine media count + receipts count for display
+  const totalItems = media.length + receipts.length;
 
   return (
     <div className="pb-24 space-y-6">
@@ -43,91 +37,67 @@ export function GalleryTab() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Gallery</h1>
           <p className="text-muted-foreground mt-1">
-            Project updates & documents
+            {totalItems} {totalItems === 1 ? 'item' : 'items'} · Project updates & receipts
           </p>
         </div>
         
-        {activeView === 'project' && (
-          <Button
-            onClick={() => setShowUploadDialog(true)}
-            className="gap-2"
-          >
-            <Camera className="h-4 w-4" />
-            Upload
-          </Button>
-        )}
+        <Button
+          onClick={() => setShowUploadDialog(true)}
+          className="gap-2"
+        >
+          <Camera className="h-4 w-4" />
+          Upload
+        </Button>
       </motion.div>
 
-      {/* View Tabs */}
+      {/* Unified Content - Project Media + Receipts together */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="flex gap-2"
       >
-        {viewTabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeView === tab.id;
-          
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveView(tab.id)}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200",
-                "text-sm font-medium",
-                isActive
-                  ? "border-primary bg-primary/10 text-primary shadow-sm"
-                  : "border-border bg-card text-muted-foreground hover:border-primary/50"
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
-              <span className={cn(
-                "px-2 py-0.5 rounded-full text-xs",
-                isActive ? "bg-primary text-primary-foreground" : "bg-muted"
-              )}>
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </motion.div>
+        {isLoading ? (
+          <div className="card-elevated p-12 flex items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Project Media */}
+            <ProjectMediaGallery
+              mediaByPhase={mediaByPhase}
+              phaseNames={phaseNames}
+              onDelete={deleteMedia}
+            />
 
-      {/* Content */}
-      <AnimatePresence mode="wait">
-        {activeView === 'project' && (
-          <motion.div
-            key="project"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-          >
-            {isLoading ? (
-              <div className="card-elevated p-12 flex items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            {/* Receipts Section */}
+            {receipts.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Receipts</h3>
+                  <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{receipts.length}</span>
+                </div>
+                <ReceiptGallery receipts={receipts} />
               </div>
-            ) : (
-              <ProjectMediaGallery
-                mediaByPhase={mediaByPhase}
-                phaseNames={phaseNames}
-                onDelete={deleteMedia}
-              />
             )}
-          </motion.div>
-        )}
 
-        {activeView === 'receipts' && (
-          <motion.div
-            key="receipts"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-          >
-            <ReceiptGallery receipts={receipts} />
-          </motion.div>
+            {/* Empty state */}
+            {media.length === 0 && receipts.length === 0 && (
+              <div className="card-elevated p-12 text-center">
+                <Camera className="h-12 w-12 mx-auto text-muted-foreground/40 mb-4" />
+                <h3 className="text-lg font-semibold text-foreground mb-1">No posts yet</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Upload photos, videos, or documents to track your project progress
+                </p>
+                <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
+                  <Camera className="h-4 w-4" />
+                  Upload First Post
+                </Button>
+              </div>
+            )}
+          </div>
         )}
-      </AnimatePresence>
+      </motion.div>
 
       {/* Upload Dialog */}
       <MediaUploadDialog

@@ -16,6 +16,14 @@ const Index = () => {
   const { expenses, stats, loading: expensesLoading, addExpense, updateExpense, deleteExpense } = useExpenses();
   const [activeTab, setActiveTab] = useState<TabType>('quick');
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   if (!user) {
     return <Navigate to="/auth" replace />;
   }

@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, ChevronLeft, ChevronRight, X, Maximize2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, X, Maximize2, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useScriptureBookmarks } from '@/hooks/useScriptureBookmarks';
 
 interface ScriptureVerse {
   reference: string;
@@ -64,6 +65,7 @@ export function ScriptureCarousel({ variant = 'banner', className }: ScriptureCa
   );
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
+  const { toggleBookmark, isBookmarked } = useScriptureBookmarks();
 
   // Auto-rotate every 30 seconds
   useEffect(() => {
@@ -109,9 +111,23 @@ export function ScriptureCarousel({ variant = 'banner', className }: ScriptureCa
                 <p className="text-xs text-muted-foreground italic leading-relaxed line-clamp-2">
                   {verse.text}
                 </p>
-                <p className="text-[10px] text-primary/70 font-semibold mt-1">
-                  — {verse.reference} (NKJV)
-                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-[10px] text-primary/70 font-semibold">
+                    — {verse.reference} (NKJV)
+                  </p>
+                  <button
+                    onClick={() => toggleBookmark(verse.reference)}
+                    className="transition-colors shrink-0"
+                    aria-label={isBookmarked(verse.reference) ? 'Remove bookmark' : 'Bookmark verse'}
+                  >
+                    <Heart className={cn(
+                      "h-3 w-3",
+                      isBookmarked(verse.reference) 
+                        ? "fill-destructive text-destructive" 
+                        : "text-muted-foreground/40 hover:text-destructive/70"
+                    )} />
+                  </button>
+                </div>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -178,6 +194,19 @@ export function ScriptureCarousel({ variant = 'banner', className }: ScriptureCa
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={() => toggleBookmark(verse.reference)}
+            >
+              <Heart className={cn(
+                "h-3 w-3",
+                isBookmarked(verse.reference) 
+                  ? "fill-destructive text-destructive" 
+                  : "text-muted-foreground"
+              )} />
+            </Button>
             <Button
               variant="ghost"
               size="icon"

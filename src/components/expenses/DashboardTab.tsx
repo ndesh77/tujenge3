@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { ScriptureCarousel } from '@/components/scripture/ScriptureCarousel';
 import { 
   Wallet, 
   TrendingUp, 
@@ -251,6 +252,9 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
 
   return (
     <div className="pb-24 space-y-6">
+      {/* Scripture Banner */}
+      <ScriptureCarousel variant="banner" />
+
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}

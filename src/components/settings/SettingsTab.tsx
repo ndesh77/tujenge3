@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { ShareAccessCard } from './ShareAccessCard';
 import { ThemeSelector } from './ThemeSelector';
+import { ScriptureCarousel } from '@/components/scripture/ScriptureCarousel';
 import { EmailReportCard } from './EmailReportCard';
 import { toast } from 'sonner';
 
@@ -129,11 +130,20 @@ export function SettingsTab() {
           </div>
         </motion.div>
 
-        {/* Info */}
+        {/* Scripture */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
+        >
+          <ScriptureCarousel variant="banner" />
+        </motion.div>
+
+        {/* Info */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
           className="p-4 rounded-lg bg-muted/50 border border-border"
         >
           <p className="text-sm text-muted-foreground">

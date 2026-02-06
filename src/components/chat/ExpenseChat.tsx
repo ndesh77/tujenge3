@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
+import { ScriptureCarousel } from '@/components/scripture/ScriptureCarousel';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -130,6 +131,8 @@ export function ExpenseChat() {
           <p className="text-xs text-muted-foreground">Ask about your expenses, reports & insights</p>
         </div>
       </div>
+      {/* Scripture - compact under header */}
+      <ScriptureCarousel variant="compact" className="mb-2" />
 
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4">

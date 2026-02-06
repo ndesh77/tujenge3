@@ -8,7 +8,10 @@ import {
   BarChart3,
   PieChart,
   Table,
-  Eye
+  Eye,
+  ThumbsUp,
+  ThumbsDown,
+  Target
 } from 'lucide-react';
 import { StatCardWithDetails } from './StatCardWithDetails';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
@@ -186,6 +189,15 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
     }));
   }, [filteredStats]);
 
+  // Budget match tracking
+  const budgetMatchStats = useMemo(() => {
+    const matched = filteredExpenses.filter(e => e.matchesBudget === true).length;
+    const unmatched = filteredExpenses.filter(e => e.matchesBudget === false).length;
+    const total = matched + unmatched;
+    const matchRate = total > 0 ? Math.round((matched / total) * 100) : 0;
+    return { matched, unmatched, total, matchRate };
+  }, [filteredExpenses]);
+
   const expenseAnalytics = useMemo(() => {
     if (filteredExpenses.length === 0) return [];
     
@@ -256,7 +268,7 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
       </motion.div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCardWithDetails
           title="Total Expenses"
           value={formatCurrency(filteredStats.totalAmount)}
@@ -288,6 +300,22 @@ export function DashboardTab({ expenses, stats, loading, onUpdateExpense, onDele
           delay={0.2}
           accentColor="green"
           details={topCategories}
+        />
+        <StatCardWithDetails
+          title="Budget Match"
+          value={budgetMatchStats.total > 0 ? `${budgetMatchStats.matchRate}%` : '—'}
+          subtitle={budgetMatchStats.total > 0 
+            ? `${budgetMatchStats.matched} Yes · ${budgetMatchStats.unmatched} No`
+            : 'No data yet'}
+          icon={Target}
+          delay={0.3}
+          accentColor="blue"
+          details={[
+            { label: 'Matched', value: `${budgetMatchStats.matched}` },
+            { label: 'Unmatched', value: `${budgetMatchStats.unmatched}` },
+            { label: 'Match Rate', value: `${budgetMatchStats.matchRate}%` },
+            { label: 'Not Set', value: `${filteredExpenses.length - budgetMatchStats.total}` },
+          ]}
         />
       </div>
 
